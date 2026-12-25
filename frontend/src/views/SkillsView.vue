@@ -14,7 +14,6 @@
         </button>
       </div>
 
-      <!-- Skills Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div v-for="skill in skills" :key="skill.id" class="glass-card-hover p-6">
           <div class="flex items-start justify-between mb-4">
@@ -62,7 +61,6 @@
       </div>
     </div>
 
-    <!-- Add/Edit Skill Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
       <div class="glass-card p-5 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto">
         <h3 class="text-xl font-bold mb-6">{{ editingSkill ? t('skills.modalEdit') : t('skills.modalAdd') }}</h3>

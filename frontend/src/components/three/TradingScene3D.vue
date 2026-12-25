@@ -757,7 +757,6 @@ const createParticles = () => {
   scene.add(particles)
 }
 
-// ============ RACE WORLD ============
 
 const createGrandstand = (length = 80) => {
   const g = new THREE.Group()
@@ -935,7 +934,6 @@ const findFinishU = () => {
 }
 
 const createTrack = () => {
-  // Ground map under the whole race area
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(2600, 2600),
     new THREE.MeshBasicMaterial({ color: 0x060c13 })
@@ -1010,14 +1008,12 @@ const createTrack = () => {
     return geo
   }
 
-  // Asphalt
   const asphalt = new THREE.Mesh(
     buildRibbon(-halfW, halfW, 0, null),
     new THREE.MeshBasicMaterial({ color: 0x0a141d, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
   )
   raceRoot.add(asphalt)
 
-  // Kerbs (red/white alternating)
   const kerbColors = (i) => {
     const seg = Math.floor(i / 4) % 2 === 0
     return seg ? [0.96, 0.24, 0.36] : [0.92, 0.95, 0.98]
@@ -1033,7 +1029,6 @@ const createTrack = () => {
     raceRoot.add(kerb)
   })
 
-  // Center dashed line
   const centerLine = new THREE.Mesh(
     new THREE.TubeGeometry(trackCurve, 640, 0.09, 5, true),
     new THREE.MeshBasicMaterial({ color: 0x1a4a56 })
@@ -1042,7 +1037,6 @@ const createTrack = () => {
 
   createGantry()
 
-  // Grandstands aligned to the track normal — evenly spaced and parallel to the track
   const standCount = 12
   const standDist = TRACK_HALF_W + 8.5
   for (let i = 0; i < standCount; i++) {
@@ -1236,7 +1230,6 @@ const createCars = () => {
     cars.push(car)
   })
 
-  // Trail
   trailPos = new Float32Array(TRAIL_COUNT * 3)
   trailCol = new Float32Array(TRAIL_COUNT * 3)
   trailGeo = new THREE.BufferGeometry()
@@ -1493,7 +1486,6 @@ const updateRaceWorld = (dt) => {
     trailGeo.attributes.color.needsUpdate = true
   }
 
-  // Standings & overtake detection
   const standings = computeStandings()
   const key = standings.map((c) => c.name).join(',')
   const rank = standings.findIndex((c) => c.isPlayer) + 1
@@ -1536,7 +1528,6 @@ const updateRaceWorld = (dt) => {
   if (winnerT >= 0) winnerT += dt
 }
 
-// ============ BOARD ============
 
 const roundedRectPath = (ctx, x, y, w, h, r) => {
   ctx.beginPath()
@@ -1723,7 +1714,6 @@ const createRaceWorld = () => {
   raceRoot.visible = false
 }
 
-// ============ DECK / SCENES ============
 
 const sampleKeyframes = (kf, progress) => {
   let a = kf[0]

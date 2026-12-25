@@ -129,29 +129,17 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
 
 const recentTrades = ref([])
 
-const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
-  return date.toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
-}
-
-const formatMoney = (value, signed = false) => {
-  const num = Number(value) || 0
-  const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  if (num < 0) return `-$${abs}`
-  return signed ? `+$${abs}` : `$${abs}`
-}
+const formatDate = (value) => formatDateValue(value, locale.value)
 
 const fetchRecentTrades = async () => {
   try {

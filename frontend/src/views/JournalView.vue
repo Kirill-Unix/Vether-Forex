@@ -14,7 +14,6 @@
         </button>
       </div>
 
-      <!-- Trades List -->
       <div class="glass-card overflow-x-auto">
         <table class="w-full min-w-[760px]">
           <thead class="bg-vether-surface/50 border-b border-vether-border">
@@ -62,7 +61,6 @@
       </div>
     </div>
 
-    <!-- Add Trade Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
       <div class="glass-card p-5 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h3 class="text-xl font-bold mb-6">{{ t('journal.modalTitle') }}</h3>
@@ -131,10 +129,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { formatDate as formatDateValue } from '../utils/format'
 
 const { t, locale } = useI18n()
 
@@ -168,12 +167,8 @@ const statusLabel = (status) => {
   return status
 }
 
-const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
-}
+const formatDate = (value) =>
+  formatDateValue(value, locale.value, { month: 'short', day: 'numeric', year: 'numeric' }) || '-'
 
 const toNumberOrNull = (value) => {
   if (value === '' || value === null || value === undefined) return null

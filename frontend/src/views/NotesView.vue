@@ -14,7 +14,6 @@
         </button>
       </div>
 
-      <!-- Notes Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div
           v-for="note in notes"
@@ -69,7 +68,6 @@
       </div>
     </div>
 
-    <!-- Add/Edit Note Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
       <div class="glass-card p-5 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h3 class="text-xl font-bold mb-6">{{ editingNote ? t('notes.modalEdit') : t('notes.modalAdd') }}</h3>

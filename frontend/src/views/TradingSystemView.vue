@@ -12,7 +12,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Basic Info -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -34,7 +33,6 @@
           </div>
         </div>
 
-        <!-- Strategy -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -51,7 +49,6 @@
           </div>
         </div>
 
-        <!-- Entry Rules -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -65,7 +62,6 @@
           </div>
         </div>
 
-        <!-- Exit Rules -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -79,7 +75,6 @@
           </div>
         </div>
 
-        <!-- Risk Management -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -93,7 +88,6 @@
           </div>
         </div>
 
-        <!-- Notes -->
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -12,8 +12,8 @@ class Note(Base):
     
     title = Column(String, nullable=False)
     content = Column(Text, nullable=False)
-    category = Column(String)  # general, insight, market_analysis, psychology, etc.
-    tags = Column(String)  # comma-separated tags
+    category = Column(String)
+    tags = Column(String)
     
     is_pinned = Column(Integer, default=0)
     

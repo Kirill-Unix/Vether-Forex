@@ -1,5 +1,6 @@
 import logging
 import smtplib
+from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def build_reset_email(username: str, code: str):
         username=username,
         code=code,
         expires_minutes=settings.RESET_CODE_EXPIRE_MINUTES,
-        year=2026,
+        year=datetime.now(timezone.utc).year,
     )
     text_body = (
         f"Vether Forex — сброс пароля\n\n"

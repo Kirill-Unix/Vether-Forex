@@ -11,7 +11,7 @@ class Trade(Base):
     user_id = Column(Integer, ForeignKey("users.id"))
     
     pair = Column(String, nullable=False)
-    direction = Column(String, nullable=False)  # LONG or SHORT
+    direction = Column(String, nullable=False)
     entry_price = Column(Float, nullable=False)
     stop_loss = Column(Float)
     take_profit = Column(Float)
@@ -19,10 +19,10 @@ class Trade(Base):
     
     lot_size = Column(Float)
     profit_loss = Column(Float)
-    rr_ratio = Column(Float)  # Risk/Reward ratio
+    rr_ratio = Column(Float)
     
-    status = Column(String, default="open")  # open, closed, cancelled
-    outcome = Column(String)  # win, loss, breakeven
+    status = Column(String, default="open")
+    outcome = Column(String)
     
     entry_date = Column(DateTime(timezone=True))
     exit_date = Column(DateTime(timezone=True))

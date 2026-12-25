@@ -3,7 +3,6 @@
     class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-vether-border bg-vether-surface/90 backdrop-blur-xl transition-all duration-300 lg:relative lg:z-auto lg:translate-x-0"
     :class="[mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full', collapsed ? 'lg:w-20' : 'lg:w-64']"
   >
-    <!-- Logo -->
     <div class="flex items-center justify-between border-b border-vether-border" :class="collapsed ? 'p-4 lg:px-3' : 'p-4 sm:p-6'">
       <router-link
         to="/"
@@ -34,7 +33,6 @@
       </button>
     </div>
 
-    <!-- Navigation -->
     <nav class="flex-1 space-y-1 overflow-y-auto p-3 lg:p-4">
       <router-link
         v-for="item in navItems"
@@ -60,7 +58,6 @@
       </router-link>
     </nav>
 
-    <!-- User section -->
     <div class="border-t border-vether-border p-3 lg:p-4">
       <div
         class="flex items-center gap-3 px-2 py-2"

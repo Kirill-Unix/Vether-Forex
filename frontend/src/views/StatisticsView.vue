@@ -479,6 +479,7 @@ import AppLayout from '../components/layout/AppLayout.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { formatDateOnly, formatMonth as formatMonthValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
 
@@ -554,37 +555,15 @@ const monthBounds = (monthStr) => {
   return { start: toISODate(first), end: toISODate(last) }
 }
 
-const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+const formatFullDate = (value) =>
+  formatDateOnly(value, locale.value, { day: 'numeric', month: 'short', year: 'numeric' })
 
-const parseISODate = (iso) => {
-  if (!iso) return null
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
+const formatDate = (value) => formatDateOnly(value, locale.value)
 
-const formatFullDate = (iso) => {
-  const date = parseISODate(iso)
-  if (!date) return ''
-  return date.toLocaleDateString(dateLocale.value, { day: 'numeric', month: 'short', year: 'numeric' })
-}
+const formatDay = (value) =>
+  formatDateOnly(value, locale.value, { day: 'numeric', month: 'short' })
 
-const formatDate = (iso) => {
-  const date = parseISODate(iso)
-  if (!date) return ''
-  return date.toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
-}
-
-const formatDay = (iso) => {
-  const date = parseISODate(iso)
-  if (!date) return ''
-  return date.toLocaleDateString(dateLocale.value, { day: 'numeric', month: 'short' })
-}
-
-const formatMonth = (monthKey) => {
-  if (!monthKey) return ''
-  const date = new Date(`${monthKey}-01T00:00:00`)
-  return date.toLocaleDateString(dateLocale.value, { month: 'short', year: 'numeric' })
-}
+const formatMonth = (monthKey) => formatMonthValue(monthKey, locale.value)
 
 const periodLabel = computed(() => {
   const { start, end } = appliedRange.value
@@ -593,13 +572,6 @@ const periodLabel = computed(() => {
   if (start) return `${t('stats.from')} ${formatFullDate(start)}`
   return `${t('stats.to')} ${formatFullDate(end)}`
 })
-
-const formatMoney = (value, signed = false) => {
-  const num = Number(value) || 0
-  const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  if (num < 0) return `-$${abs}`
-  return signed ? `+$${abs}` : `$${abs}`
-}
 
 const donut = computed(() => {
   const wins = detailed.value.winningTrades

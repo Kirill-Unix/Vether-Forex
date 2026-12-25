@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from typing import List
+
 from app.database import get_db
-from app.models.user import User
 from app.models.skill import Skill
-from app.schemas.skill import SkillCreate, SkillUpdate, SkillResponse
+from app.models.user import User
+from app.schemas.skill import SkillCreate, SkillResponse, SkillUpdate
 from app.utils.auth import get_current_user
+from app.utils.crud import apply_partial_update, get_owned_or_404
 
 router = APIRouter(prefix="/skills", tags=["Skills"])
 
@@ -14,9 +16,9 @@ router = APIRouter(prefix="/skills", tags=["Skills"])
 async def create_skill(
     skill: SkillCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    db_skill = Skill(**skill.dict(), user_id=current_user.id)
+    db_skill = Skill(**skill.model_dump(), user_id=current_user.id)
     db.add(db_skill)
     db.commit()
     db.refresh(db_skill)
@@ -26,27 +28,18 @@ async def create_skill(
 @router.get("/", response_model=List[SkillResponse])
 async def get_skills(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    skills = db.query(Skill).filter(Skill.user_id == current_user.id).all()
-    return skills
+    return db.query(Skill).filter(Skill.user_id == current_user.id).all()
 
 
 @router.get("/{skill_id}", response_model=SkillResponse)
 async def get_skill(
     skill_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    skill = db.query(Skill).filter(
-        Skill.id == skill_id,
-        Skill.user_id == current_user.id
-    ).first()
-    
-    if not skill:
-        raise HTTPException(status_code=404, detail="Skill not found")
-    
-    return skill
+    return get_owned_or_404(db, Skill, skill_id, current_user.id, "Skill not found")
 
 
 @router.put("/{skill_id}", response_model=SkillResponse)
@@ -54,19 +47,10 @@ async def update_skill(
     skill_id: int,
     skill: SkillUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    db_skill = db.query(Skill).filter(
-        Skill.id == skill_id,
-        Skill.user_id == current_user.id
-    ).first()
-    
-    if not db_skill:
-        raise HTTPException(status_code=404, detail="Skill not found")
-    
-    for key, value in skill.dict(exclude_unset=True).items():
-        setattr(db_skill, key, value)
-    
+    db_skill = get_owned_or_404(db, Skill, skill_id, current_user.id, "Skill not found")
+    apply_partial_update(db_skill, skill.model_dump(exclude_unset=True))
     db.commit()
     db.refresh(db_skill)
     return db_skill
@@ -76,16 +60,9 @@ async def update_skill(
 async def delete_skill(
     skill_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    skill = db.query(Skill).filter(
-        Skill.id == skill_id,
-        Skill.user_id == current_user.id
-    ).first()
-    
-    if not skill:
-        raise HTTPException(status_code=404, detail="Skill not found")
-    
+    skill = get_owned_or_404(db, Skill, skill_id, current_user.id, "Skill not found")
     db.delete(skill)
     db.commit()
     return {"message": "Skill deleted successfully"}
