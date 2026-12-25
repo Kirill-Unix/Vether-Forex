@@ -2,8 +2,8 @@
   <aside class="w-64 bg-vether-surface/80 backdrop-blur-xl border-r border-vether-border flex flex-col">
     <!-- Logo -->
     <div class="p-6 border-b border-vether-border">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-vether-primary to-vether-primary-light flex items-center justify-center shadow-glow">
+      <router-link to="/" class="flex items-center gap-3 group transition-opacity hover:opacity-90">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-vether-primary to-vether-primary-light flex items-center justify-center shadow-glow transition-transform group-hover:scale-105">
           <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
           </svg>
@@ -12,7 +12,7 @@
           <h1 class="text-xl font-bold gradient-text">Vether</h1>
           <p class="text-xs text-vether-text-secondary">{{ t('brand.sub') }}</p>
         </div>
-      </div>
+      </router-link>
     </div>
 
     <!-- Navigation -->

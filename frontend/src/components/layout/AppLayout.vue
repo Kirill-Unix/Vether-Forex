@@ -1,6 +1,7 @@
 <template>
   <div class="min-h-screen relative overflow-hidden">
-    <Background3D />
+    <ChartsBackground />
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(5,7,13,0.6)_100%)]"></div>
 
     <div class="relative z-10">
       <div class="flex h-screen">
@@ -19,5 +20,5 @@
 <script setup>
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
-import Background3D from '../three/Background3D.vue'
+import ChartsBackground from '../three/ChartsBackground.vue'
 </script>
