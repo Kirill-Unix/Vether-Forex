@@ -1,6 +1,57 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <div class="glass-card p-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-1 rounded-xl border border-vether-border/70 bg-vether-surface/50 p-1">
+            <button
+              v-for="preset in presets"
+              :key="preset.key"
+              type="button"
+              class="rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-300"
+              :class="activePreset === preset.key
+                ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
+                : 'text-vether-text-secondary hover:text-vether-text'"
+              @click="applyPreset(preset.key)"
+            >
+              {{ t(preset.labelKey) }}
+            </button>
+          </div>
+
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <input
+              v-model="filters.month"
+              type="month"
+              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
+              :aria-label="t('stats.monthLabel')"
+              @change="applyMonth"
+            />
+            <input
+              v-model="filters.from"
+              type="date"
+              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
+              :aria-label="t('stats.from')"
+            />
+            <span class="text-xs text-vether-text-secondary">—</span>
+            <input
+              v-model="filters.to"
+              type="date"
+              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
+              :aria-label="t('stats.to')"
+            />
+            <button type="button" class="btn-primary px-4 py-2 text-xs" @click="applyCustom">
+              {{ t('stats.apply') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-vether-text-secondary">
+          <span class="uppercase tracking-wider">{{ t('stats.period') }}:</span>
+          <span class="font-mono text-vether-text">{{ periodLabel }}</span>
+          <span v-if="loading" class="text-vether-primary-light">{{ t('login.loading') }}</span>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           :title="t('dashboard.totalTrades')"
@@ -48,15 +99,20 @@
       </div>
 
       <div v-if="isEmpty" class="glass-card p-10 text-center">
-        <p class="text-vether-text-secondary">{{ t('stats.noTradesYet') }}</p>
-        <router-link to="/journal" class="btn-primary mt-4 inline-flex">{{ t('stats.goToJournal') }}</router-link>
+        <p class="text-vether-text-secondary">{{ isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet') }}</p>
+        <router-link v-if="!isFiltered" to="/journal" class="btn-primary mt-4 inline-flex">
+          {{ t('stats.goToJournal') }}
+        </router-link>
       </div>
 
       <template v-else>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="glass-card p-6 lg:col-span-2">
-            <div class="mb-4 flex items-center justify-between">
-              <h3 class="text-lg font-semibold">{{ t('stats.equityCurve') }}</h3>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-semibold">{{ t('stats.equityCurve') }}</h3>
+                <p class="mt-0.5 text-[11px] text-vether-text-secondary">{{ t('stats.chartHint') }}</p>
+              </div>
               <span
                 class="font-mono text-sm font-semibold"
                 :class="detailed.totalProfit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
@@ -66,7 +122,7 @@
             </div>
 
             <div v-if="equityChart">
-              <svg :viewBox="`0 0 ${equityChart.width} ${equityChart.height}`" class="h-56 w-full">
+              <svg :viewBox="`0 0 ${equityChart.width} ${equityChart.height}`" class="h-56 w-full select-none">
                 <defs>
                   <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#a29bfe" stop-opacity="0.35" />
@@ -90,18 +146,85 @@
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
-                <circle
-                  v-for="(point, index) in equityChart.points"
-                  :key="index"
-                  :cx="point.x"
-                  :cy="point.y"
-                  :r="index === equityChart.points.length - 1 ? 4.5 : 2.5"
-                  :fill="index === equityChart.points.length - 1 ? '#ffffff' : '#a29bfe'"
+                <line
+                  v-if="selectedPoint"
+                  :x1="selectedPoint.x"
+                  :x2="selectedPoint.x"
+                  :y1="equityChart.top"
+                  :y2="equityChart.height - equityChart.bottom"
+                  stroke="rgba(162,155,254,0.45)"
+                  stroke-dasharray="3 4"
                 />
+                <g v-for="(point, index) in equityChart.points" :key="index">
+                  <circle
+                    v-if="point.trade"
+                    :cx="point.x"
+                    :cy="point.y"
+                    :r="selectedIndex === index ? 5.5 : 3"
+                    :fill="selectedIndex === index ? '#ffffff' : '#a29bfe'"
+                    :stroke="selectedIndex === index ? '#a29bfe' : 'none'"
+                    :stroke-width="selectedIndex === index ? 2.5 : 0"
+                    class="transition-all duration-150"
+                  />
+                  <circle
+                    v-if="point.trade"
+                    :cx="point.x"
+                    :cy="point.y"
+                    r="12"
+                    fill="transparent"
+                    class="cursor-pointer"
+                    @mouseenter="selectedIndex = index"
+                    @click="selectedIndex = index"
+                  />
+                </g>
               </svg>
               <div class="mt-2 flex justify-between font-mono text-[11px] text-vether-text-secondary">
                 <span>{{ formatDate(equityChart.firstDate) }}</span>
                 <span>{{ formatDate(equityChart.lastDate) }}</span>
+              </div>
+
+              <div v-if="selectedTrade" class="mt-4 rounded-xl border border-vether-border/60 bg-vether-surface/40 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="font-mono text-sm font-semibold">{{ selectedTrade.pair }}</span>
+                    <span :class="selectedTrade.direction === 'LONG' ? 'badge-success' : 'badge-danger'">
+                      {{ selectedTrade.direction }}
+                    </span>
+                    <span class="text-xs text-vether-text-secondary">{{ formatFullDate(selectedTrade.date) }}</span>
+                  </div>
+                  <div class="text-right">
+                    <p
+                      class="font-mono text-sm font-semibold"
+                      :class="selectedTrade.profitLoss >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+                    >
+                      {{ formatMoney(selectedTrade.profitLoss, true) }}
+                    </p>
+                    <p class="text-[11px] text-vether-text-secondary">
+                      {{ t('stats.cumulative') }}: {{ formatMoney(selectedTrade.cumulative, true) }}
+                    </p>
+                  </div>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span class="text-vether-text-secondary">{{ t('stats.entryPrice') }}:</span>
+                    <span class="font-mono">{{ selectedTrade.entryPrice ?? '—' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-vether-text-secondary">{{ t('stats.exitPrice') }}:</span>
+                    <span class="font-mono">{{ selectedTrade.exitPrice ?? '—' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-vether-text-secondary">{{ t('stats.lot') }}:</span>
+                    <span class="font-mono">{{ selectedTrade.lotSize ?? '—' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-vether-text-secondary">{{ t('stats.rr') }}:</span>
+                    <span class="font-mono">
+                      {{ selectedTrade.rrRatio !== null && selectedTrade.rrRatio !== undefined ? `1:${Number(selectedTrade.rrRatio).toFixed(2)}` : '—' }}
+                    </span>
+                  </div>
+                </div>
+                <p v-if="selectedTrade.notes" class="mt-3 text-xs text-vether-text-secondary">{{ selectedTrade.notes }}</p>
               </div>
             </div>
             <p v-else class="py-8 text-center text-sm text-vether-text-secondary">
@@ -219,35 +342,48 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="glass-card p-6 lg:col-span-2">
-            <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byMonth') }}</h3>
-            <div v-if="detailed.byMonth.length">
-              <div class="relative flex h-52 items-stretch gap-6 px-2">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-lg font-semibold">{{ periodChart.title }}</h3>
+              <span class="text-[11px] text-vether-text-secondary">{{ t('stats.clickToFilter') }}</span>
+            </div>
+            <div v-if="periodChart.rows.length">
+              <div class="relative flex h-52 items-stretch gap-4 px-2">
                 <div class="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-vether-border/70"></div>
-                <div v-for="month in detailed.byMonth" :key="month.month" class="relative flex-1">
+                <div
+                  v-for="row in periodChart.rows"
+                  :key="row.key"
+                  class="relative flex-1 cursor-pointer"
+                  @click="applyBarFilter(row)"
+                >
                   <div
-                    v-if="month.profit >= 0"
-                    class="absolute bottom-1/2 left-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-t-lg bg-gradient-to-t from-vether-success/30 to-vether-success"
-                    :style="{ height: `${monthBarHeight(month.profit)}%` }"
+                    v-if="row.profit >= 0"
+                    class="absolute bottom-1/2 left-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-t-lg bg-gradient-to-t from-vether-success/30 to-vether-success transition-opacity hover:opacity-80"
+                    :style="{ height: `${monthBarHeight(row.profit)}%` }"
                   >
                     <span class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold text-vether-success">
-                      {{ formatMoney(month.profit, true) }}
+                      {{ formatMoney(row.profit, true) }}
                     </span>
                   </div>
                   <div
                     v-else
-                    class="absolute left-1/2 top-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-b-lg bg-gradient-to-b from-vether-danger/30 to-vether-danger"
-                    :style="{ height: `${monthBarHeight(month.profit)}%` }"
+                    class="absolute left-1/2 top-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-b-lg bg-gradient-to-b from-vether-danger/30 to-vether-danger transition-opacity hover:opacity-80"
+                    :style="{ height: `${monthBarHeight(row.profit)}%` }"
                   >
                     <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold text-vether-danger">
-                      {{ formatMoney(month.profit, true) }}
+                      {{ formatMoney(row.profit, true) }}
                     </span>
                   </div>
                 </div>
               </div>
-              <div class="mt-3 flex gap-6 px-2">
-                <div v-for="month in detailed.byMonth" :key="month.month" class="flex-1 text-center">
-                  <p class="text-xs font-medium">{{ formatMonth(month.month) }}</p>
-                  <p class="mt-0.5 text-[10px] text-vether-text-secondary">{{ month.trades }} · {{ month.winRate }}%</p>
+              <div class="mt-3 flex gap-4 px-2">
+                <div
+                  v-for="row in periodChart.rows"
+                  :key="row.key"
+                  class="flex-1 cursor-pointer text-center"
+                  @click="applyBarFilter(row)"
+                >
+                  <p class="text-xs font-medium">{{ row.label }}</p>
+                  <p class="mt-0.5 text-[10px] text-vether-text-secondary">{{ row.trades }} · {{ row.winRate }}%</p>
                 </div>
               </div>
             </div>
@@ -350,6 +486,7 @@ const emptyDetailed = () => ({
   totalProfit: 0,
   avgProfit: 0,
   avgRR: '0:0',
+  period: { start: null, end: null },
   breakevenTrades: 0,
   openTrades: 0,
   cancelledTrades: 0,
@@ -365,9 +502,25 @@ const emptyDetailed = () => ({
   byPair: [],
   equityCurve: [],
   byMonth: [],
+  byDay: [],
 })
 
 const detailed = ref(emptyDetailed())
+const loading = ref(false)
+const appliedRange = ref({ start: null, end: null })
+const activePreset = ref('all')
+const filters = ref({ month: '', from: '', to: '' })
+const selectedIndex = ref(null)
+
+const presets = [
+  { key: 'all', labelKey: 'stats.presetAll' },
+  { key: 'thisMonth', labelKey: 'stats.presetThisMonth' },
+  { key: 'lastMonth', labelKey: 'stats.presetLastMonth' },
+  { key: 'last30', labelKey: 'stats.presetLast30' },
+  { key: 'last7', labelKey: 'stats.presetLast7' },
+]
+
+const isFiltered = computed(() => !!(appliedRange.value.start || appliedRange.value.end))
 
 const isEmpty = computed(
   () =>
@@ -380,6 +533,67 @@ const directions = computed(() => [
   { key: 'long', labelKey: 'stats.long', ...detailed.value.long },
   { key: 'short', labelKey: 'stats.short', ...detailed.value.short },
 ])
+
+const toISODate = (date) => {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const monthBounds = (monthStr) => {
+  const [y, m] = monthStr.split('-').map(Number)
+  const first = new Date(y, m - 1, 1)
+  const last = new Date(y, m, 0)
+  return { start: toISODate(first), end: toISODate(last) }
+}
+
+const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+
+const parseISODate = (iso) => {
+  if (!iso) return null
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+const formatFullDate = (iso) => {
+  const date = parseISODate(iso)
+  if (!date) return ''
+  return date.toLocaleDateString(dateLocale.value, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+const formatDate = (iso) => {
+  const date = parseISODate(iso)
+  if (!date) return ''
+  return date.toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
+}
+
+const formatDay = (iso) => {
+  const date = parseISODate(iso)
+  if (!date) return ''
+  return date.toLocaleDateString(dateLocale.value, { day: 'numeric', month: 'short' })
+}
+
+const formatMonth = (monthKey) => {
+  if (!monthKey) return ''
+  const date = new Date(`${monthKey}-01T00:00:00`)
+  return date.toLocaleDateString(dateLocale.value, { month: 'short', year: 'numeric' })
+}
+
+const periodLabel = computed(() => {
+  const { start, end } = appliedRange.value
+  if (!start && !end) return t('stats.allPeriod')
+  if (start && end) return `${formatFullDate(start)} — ${formatFullDate(end)}`
+  if (start) return `${t('stats.from')} ${formatFullDate(start)}`
+  return `${t('stats.to')} ${formatFullDate(end)}`
+})
+
+const formatMoney = (value, signed = false) => {
+  const num = Number(value) || 0
+  const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  if (num < 0) return `-$${abs}`
+  return signed ? `+$${abs}` : `$${abs}`
+}
 
 const donut = computed(() => {
   const wins = detailed.value.winningTrades
@@ -410,25 +624,61 @@ const byPairMax = computed(() =>
   Math.max(1, ...detailed.value.byPair.map((row) => Math.abs(row.profit)))
 )
 
-const byMonthMax = computed(() =>
-  Math.max(1, ...detailed.value.byMonth.map((row) => Math.abs(row.profit)))
-)
-
 const pairBarWidth = (row) => {
   if (!row.profit) return 0
   return Math.max((Math.abs(row.profit) / byPairMax.value) * 50, 1.5)
 }
 
+const periodChart = computed(() => {
+  const byMonth = detailed.value.byMonth
+  const byDay = detailed.value.byDay
+  const { start, end } = appliedRange.value
+  const sameMonth =
+    start && end && start.slice(0, 7) === end.slice(0, 7) && byDay.length > 1
+
+  if (sameMonth) {
+    return {
+      title: t('stats.byDay'),
+      rows: byDay.map((day) => ({
+        key: day.date,
+        label: formatDay(day.date),
+        trades: day.trades,
+        winRate: day.winRate,
+        profit: day.profit,
+        filterStart: day.date,
+        filterEnd: day.date,
+      })),
+    }
+  }
+
+  return {
+    title: t('stats.byMonth'),
+    rows: byMonth.map((month) => ({
+      key: month.month,
+      label: formatMonth(month.month),
+      trades: month.trades,
+      winRate: month.winRate,
+      profit: month.profit,
+      filterStart: monthBounds(month.month).start,
+      filterEnd: monthBounds(month.month).end,
+    })),
+  }
+})
+
+const periodMax = computed(() =>
+  Math.max(1, ...periodChart.value.rows.map((row) => Math.abs(row.profit)))
+)
+
 const monthBarHeight = (value) => {
   if (!value) return 0
-  return Math.max((Math.abs(value) / byMonthMax.value) * 40, 2)
+  return Math.max((Math.abs(value) / periodMax.value) * 40, 2)
 }
 
 const equityChart = computed(() => {
   const curve = detailed.value.equityCurve
   if (!curve.length) return null
 
-  const points = [{ value: 0, date: null }, ...curve]
+  const points = [{ value: 0, date: null, trade: null }, ...curve.map((item) => ({ value: item.value, date: item.date, trade: item }))]
   const values = points.map((p) => p.value)
   let min = Math.min(...values, 0)
   let max = Math.max(...values, 0)
@@ -454,6 +704,7 @@ const equityChart = computed(() => {
     y: yAt(p.value),
     value: p.value,
     date: p.date,
+    trade: p.trade,
   }))
 
   const line = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')
@@ -462,12 +713,14 @@ const equityChart = computed(() => {
     coords.map((c) => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') +
     ` L ${coords[coords.length - 1].x.toFixed(1)},${(height - bottom).toFixed(1)} Z`
 
-  const dated = curve.filter((p) => p.date)
+  const dated = curve.filter((item) => item.date)
   return {
     width,
     height,
     left,
     right,
+    top,
+    bottom,
     zeroY: yAt(0),
     line,
     area,
@@ -477,43 +730,122 @@ const equityChart = computed(() => {
   }
 })
 
-const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+const selectedPoint = computed(() => {
+  const chart = equityChart.value
+  if (!chart || selectedIndex.value === null) return null
+  return chart.points[selectedIndex.value] || null
+})
 
-const formatMoney = (value, signed = false) => {
-  const num = Number(value) || 0
-  const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-  if (num < 0) return `-$${abs}`
-  return signed ? `+$${abs}` : `$${abs}`
-}
+const selectedTrade = computed(() => {
+  const point = selectedPoint.value
+  if (!point || !point.trade) return null
+  return {
+    ...point.trade,
+    cumulative: point.value,
+    date: point.date,
+  }
+})
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
-}
-
-const formatMonth = (monthKey) => {
-  if (!monthKey) return ''
-  const date = new Date(`${monthKey}-01T00:00:00`)
-  return date.toLocaleDateString(dateLocale.value, { month: 'short', year: 'numeric' })
-}
-
-const fetchDetailed = async () => {
+const fetchDetailed = async (start = null, end = null) => {
+  loading.value = true
   try {
-    const response = await api.get('/trades/stats/detailed')
+    const params = {}
+    if (start) params.start_date = start
+    if (end) params.end_date = end
+    const response = await api.get('/trades/stats/detailed', { params })
     const raw = response.data || {}
-    detailed.value = {
+    const merged = {
       ...emptyDetailed(),
       ...raw,
+      period: raw.period && typeof raw.period === 'object' ? raw.period : { start, end },
       long: { ...emptyDirection(), ...(raw.long || {}) },
       short: { ...emptyDirection(), ...(raw.short || {}) },
       byPair: Array.isArray(raw.byPair) ? raw.byPair : [],
       equityCurve: Array.isArray(raw.equityCurve) ? raw.equityCurve : [],
       byMonth: Array.isArray(raw.byMonth) ? raw.byMonth : [],
+      byDay: Array.isArray(raw.byDay) ? raw.byDay : [],
     }
+    detailed.value = merged
+
+    const range = {
+      start: merged.period.start || start || null,
+      end: merged.period.end || end || null,
+    }
+    appliedRange.value = range
+    filters.value.from = range.start || ''
+    filters.value.to = range.end || ''
+
+    const sameMonth =
+      range.start && range.end && range.start.slice(0, 7) === range.end.slice(0, 7)
+    const startsFirst = range.start && range.start.slice(8, 10) === '01'
+    const endsLast =
+      range.end &&
+      (() => {
+        const b = monthBounds(range.end.slice(0, 7))
+        return b.end === range.end
+      })()
+    filters.value.month = sameMonth && startsFirst && endsLast ? range.start.slice(0, 7) : ''
+
+    selectedIndex.value = merged.equityCurve.length ? merged.equityCurve.length : null
   } catch (error) {
     detailed.value = emptyDetailed()
+    selectedIndex.value = null
     console.error('Failed to fetch detailed statistics:', error)
+  } finally {
+    loading.value = false
   }
+}
+
+const applyRange = (start, end, presetKey) => {
+  activePreset.value = presetKey
+  fetchDetailed(start, end)
+}
+
+const applyPreset = (key) => {
+  const now = new Date()
+  if (key === 'all') {
+    applyRange(null, null, 'all')
+    return
+  }
+  if (key === 'thisMonth') {
+    const b = monthBounds(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+    applyRange(b.start, b.end, key)
+    return
+  }
+  if (key === 'lastMonth') {
+    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const b = monthBounds(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+    applyRange(b.start, b.end, key)
+    return
+  }
+  if (key === 'last30') {
+    const from = new Date(now)
+    from.setDate(now.getDate() - 29)
+    applyRange(toISODate(from), toISODate(now), key)
+    return
+  }
+  if (key === 'last7') {
+    const from = new Date(now)
+    from.setDate(now.getDate() - 6)
+    applyRange(toISODate(from), toISODate(now), key)
+  }
+}
+
+const applyMonth = () => {
+  if (!filters.value.month) return
+  const b = monthBounds(filters.value.month)
+  applyRange(b.start, b.end, 'custom')
+}
+
+const applyCustom = () => {
+  const start = filters.value.from || null
+  const end = filters.value.to || null
+  if (start && end && start > end) return
+  applyRange(start, end, 'custom')
+}
+
+const applyBarFilter = (row) => {
+  applyRange(row.filterStart, row.filterEnd, 'custom')
 }
 
 onMounted(() => {

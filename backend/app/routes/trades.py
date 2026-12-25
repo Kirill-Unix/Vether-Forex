@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
-from datetime import datetime, timezone
+from typing import List, Optional
+from datetime import datetime, timezone, date
 from app.database import get_db
 from app.models.user import User
 from app.models.trade import Trade
@@ -101,6 +101,10 @@ def direction_stats(trades: List[Trade], direction: str):
     }
 
 
+def trade_moment(trade: Trade):
+    return trade.exit_date or trade.entry_date or trade.created_at
+
+
 def trade_brief(trade: Trade):
     if trade is None:
         return None
@@ -111,6 +115,28 @@ def trade_brief(trade: Trade):
         "outcome": resolve_outcome(trade),
         "profitLoss": round(trade.profit_loss or 0, 2),
     }
+
+
+def group_by_period(trades: List[Trade], key_getter, key_name: str):
+    groups = {}
+    for t in trades:
+        moment = trade_moment(t)
+        if moment is None:
+            continue
+        key = key_getter(moment)
+        entry = groups.setdefault(key, {key_name: key, "trades": 0, "wins": 0, "profit": 0.0})
+        entry["trades"] += 1
+        if resolve_outcome(t) == "win":
+            entry["wins"] += 1
+        entry["profit"] += t.profit_loss or 0
+
+    result = []
+    for entry in groups.values():
+        entry["winRate"] = round(entry["wins"] / entry["trades"] * 100, 2) if entry["trades"] > 0 else 0
+        entry["profit"] = round(entry["profit"], 2)
+        result.append(entry)
+    result.sort(key=lambda x: x[key_name])
+    return result
 
 
 @router.get("/stats/summary")
@@ -127,10 +153,30 @@ async def get_trade_statistics(
 
 @router.get("/stats/detailed")
 async def get_detailed_statistics(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(status_code=400, detail="start_date must be before end_date")
+
     all_trades = db.query(Trade).filter(Trade.user_id == current_user.id).all()
+
+    if start_date or end_date:
+        def in_period(trade: Trade):
+            moment = trade_moment(trade)
+            if moment is None:
+                return False
+            day = moment.date()
+            if start_date and day < start_date:
+                return False
+            if end_date and day > end_date:
+                return False
+            return True
+
+        all_trades = [t for t in all_trades if in_period(t)]
+
     closed = [t for t in all_trades if t.status == "closed"]
 
     summary = build_summary(closed)
@@ -156,13 +202,18 @@ async def get_detailed_statistics(
     pairs = {}
     for t in closed:
         key = t.pair
-        entry = pairs.setdefault(key, {"pair": key, "total": 0, "wins": 0, "losses": 0, "profit": 0.0})
+        entry = pairs.setdefault(
+            key,
+            {"pair": key, "total": 0, "wins": 0, "losses": 0, "breakeven": 0, "profit": 0.0},
+        )
         entry["total"] += 1
         outcome = resolve_outcome(t)
         if outcome == "win":
             entry["wins"] += 1
         elif outcome == "loss":
             entry["losses"] += 1
+        elif outcome == "breakeven":
+            entry["breakeven"] += 1
         entry["profit"] += t.profit_loss or 0
 
     by_pair = []
@@ -172,9 +223,6 @@ async def get_detailed_statistics(
         by_pair.append(entry)
     by_pair.sort(key=lambda x: x["profit"], reverse=True)
 
-    def trade_moment(trade: Trade):
-        return trade.exit_date or trade.entry_date or trade.created_at
-
     chronological = sorted(closed, key=trade_moment)
     equity_curve = []
     cumulative = 0.0
@@ -182,31 +230,29 @@ async def get_detailed_statistics(
         cumulative += t.profit_loss or 0
         moment = trade_moment(t)
         equity_curve.append({
+            "id": t.id,
             "date": moment.date().isoformat() if moment else None,
+            "pair": t.pair,
+            "direction": t.direction,
+            "outcome": resolve_outcome(t),
+            "profitLoss": round(t.profit_loss or 0, 2),
             "value": round(cumulative, 2),
+            "entryPrice": t.entry_price,
+            "exitPrice": t.exit_price,
+            "lotSize": t.lot_size,
+            "rrRatio": t.rr_ratio,
+            "notes": t.notes,
         })
 
-    months = {}
-    for t in chronological:
-        moment = trade_moment(t)
-        if moment is None:
-            continue
-        key = moment.strftime("%Y-%m")
-        entry = months.setdefault(key, {"month": key, "trades": 0, "wins": 0, "profit": 0.0})
-        entry["trades"] += 1
-        if resolve_outcome(t) == "win":
-            entry["wins"] += 1
-        entry["profit"] += t.profit_loss or 0
-
-    by_month = []
-    for entry in months.values():
-        entry["winRate"] = round(entry["wins"] / entry["trades"] * 100, 2) if entry["trades"] > 0 else 0
-        entry["profit"] = round(entry["profit"], 2)
-        by_month.append(entry)
-    by_month.sort(key=lambda x: x["month"])
+    by_month = group_by_period(chronological, lambda m: m.strftime("%Y-%m"), "month")
+    by_day = group_by_period(chronological, lambda m: m.date().isoformat(), "date")
 
     return {
         **summary,
+        "period": {
+            "start": start_date.isoformat() if start_date else None,
+            "end": end_date.isoformat() if end_date else None,
+        },
         "breakevenTrades": breakeven,
         "openTrades": open_count,
         "cancelledTrades": cancelled_count,
@@ -222,6 +268,7 @@ async def get_detailed_statistics(
         "byPair": by_pair,
         "equityCurve": equity_curve,
         "byMonth": by_month,
+        "byDay": by_day,
     }
 
 
