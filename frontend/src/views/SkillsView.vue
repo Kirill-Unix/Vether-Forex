@@ -3,14 +3,14 @@
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-2xl font-bold">Skills Tracker</h2>
-          <p class="text-vether-text-secondary mt-1">Monitor your trading skills development</p>
+          <h2 class="text-2xl font-bold">{{ t('skills.title') }}</h2>
+          <p class="text-vether-text-secondary mt-1">{{ t('skills.subtitle') }}</p>
         </div>
         <button @click="showModal = true" class="btn-primary flex items-center gap-2">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
-          Add Skill
+          {{ t('skills.add') }}
         </button>
       </div>
 
@@ -20,7 +20,7 @@
           <div class="flex items-start justify-between mb-4">
             <div>
               <h3 class="text-lg font-semibold">{{ skill.name }}</h3>
-              <p class="text-sm text-vether-text-secondary">{{ skill.category || 'General' }}</p>
+              <p class="text-sm text-vether-text-secondary">{{ categoryLabel(skill.category) }}</p>
             </div>
             <div class="text-right">
               <p class="text-2xl font-bold gradient-text">{{ skill.level }}/10</p>
@@ -29,7 +29,7 @@
 
           <div class="mb-4">
             <div class="flex items-center justify-between text-sm mb-2">
-              <span class="text-vether-text-secondary">Progress</span>
+              <span class="text-vether-text-secondary">{{ t('skills.progress') }}</span>
               <span class="font-semibold">{{ skill.progress }}%</span>
             </div>
             <div class="h-2 bg-vether-surface rounded-full overflow-hidden">
@@ -46,7 +46,7 @@
 
           <div class="flex gap-2">
             <button @click="editSkill(skill)" class="flex-1 btn-secondary text-sm py-2">
-              Edit
+              {{ t('skills.edit') }}
             </button>
             <button @click="deleteSkill(skill.id)" class="px-3 py-2 rounded-xl bg-vether-danger/20 text-vether-danger hover:bg-vether-danger/30 transition-colors">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -57,7 +57,7 @@
         </div>
 
         <div v-if="skills.length === 0" class="col-span-full text-center py-12 text-vether-text-secondary">
-          <p>No skills added yet. Click "Add Skill" to get started!</p>
+          <p>{{ t('skills.empty') }}</p>
         </div>
       </div>
     </div>
@@ -65,43 +65,43 @@
     <!-- Add/Edit Skill Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
       <div class="glass-card p-8 max-w-md w-full">
-        <h3 class="text-xl font-bold mb-6">{{ editingSkill ? 'Edit' : 'Add' }} Skill</h3>
-        
+        <h3 class="text-xl font-bold mb-6">{{ editingSkill ? t('skills.modalEdit') : t('skills.modalAdd') }}</h3>
+
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium mb-2">Skill Name</label>
-            <input v-model="form.name" required class="input-field" placeholder="e.g., Risk Management" />
+            <label class="block text-sm font-medium mb-2">{{ t('skills.name') }}</label>
+            <input v-model="form.name" required class="input-field" :placeholder="t('skills.namePh')" />
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-2">Category</label>
+            <label class="block text-sm font-medium mb-2">{{ t('skills.category') }}</label>
             <select v-model="form.category" class="input-field">
-              <option value="technical">Technical Analysis</option>
-              <option value="psychology">Psychology</option>
-              <option value="risk_management">Risk Management</option>
-              <option value="execution">Execution</option>
-              <option value="other">Other</option>
+              <option value="technical">{{ t('skills.catTechnical') }}</option>
+              <option value="psychology">{{ t('skills.catPsychology') }}</option>
+              <option value="risk_management">{{ t('skills.catRisk') }}</option>
+              <option value="execution">{{ t('skills.catExecution') }}</option>
+              <option value="other">{{ t('skills.catOther') }}</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-2">Description</label>
-            <textarea v-model="form.description" rows="3" class="input-field" placeholder="Skill description..."></textarea>
+            <label class="block text-sm font-medium mb-2">{{ t('skills.description') }}</label>
+            <textarea v-model="form.description" rows="3" class="input-field" :placeholder="t('skills.descriptionPh')"></textarea>
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-2">Level (1-10)</label>
+            <label class="block text-sm font-medium mb-2">{{ t('skills.levelLabel') }}</label>
             <input v-model.number="form.level" type="number" min="1" max="10" required class="input-field" />
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-2">Progress (0-100%)</label>
+            <label class="block text-sm font-medium mb-2">{{ t('skills.progressLabel') }}</label>
             <input v-model.number="form.progress" type="number" min="0" max="100" required class="input-field" />
           </div>
 
           <div class="flex gap-3 pt-4">
-            <button type="submit" class="btn-primary flex-1">{{ editingSkill ? 'Update' : 'Add' }} Skill</button>
-            <button type="button" @click="closeModal" class="btn-secondary flex-1">Cancel</button>
+            <button type="submit" class="btn-primary flex-1">{{ editingSkill ? t('skills.submitUpdate') : t('skills.submitAdd') }}</button>
+            <button type="button" @click="closeModal" class="btn-secondary flex-1">{{ t('skills.cancel') }}</button>
           </div>
         </form>
       </div>
@@ -113,6 +113,9 @@
 import { ref, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
+import { useI18n } from '../i18n'
+
+const { t } = useI18n()
 
 const skills = ref([])
 const showModal = ref(false)
@@ -124,6 +127,19 @@ const form = ref({
   level: 1,
   progress: 0
 })
+
+const categoryMap = {
+  technical: 'skills.catTechnical',
+  psychology: 'skills.catPsychology',
+  risk_management: 'skills.catRisk',
+  execution: 'skills.catExecution',
+  other: 'skills.catOther'
+}
+
+const categoryLabel = (category) => {
+  if (!category) return t('skills.general')
+  return categoryMap[category] ? t(categoryMap[category]) : category
+}
 
 const editSkill = (skill) => {
   editingSkill.value = skill
@@ -152,8 +168,8 @@ const handleSubmit = async () => {
 }
 
 const deleteSkill = async (id) => {
-  if (!confirm('Are you sure you want to delete this skill?')) return
-  
+  if (!confirm(t('skills.deleteConfirm'))) return
+
   try {
     await api.delete(`/skills/${id}`)
     fetchSkills()

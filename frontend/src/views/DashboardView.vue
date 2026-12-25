@@ -4,25 +4,25 @@
       <!-- Stats Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
-          title="Total Trades"
+          :title="t('dashboard.totalTrades')"
           :value="stats.totalTrades"
           icon="chart"
           color="primary"
         />
         <StatCard
-          title="Win Rate"
+          :title="t('dashboard.winRate')"
           :value="`${stats.winRate}%`"
           icon="trophy"
           color="success"
         />
         <StatCard
-          title="Total P&L"
+          :title="t('dashboard.totalPnl')"
           :value="`$${stats.totalProfit}`"
           icon="dollar"
           :color="stats.totalProfit >= 0 ? 'success' : 'danger'"
         />
         <StatCard
-          title="Avg R:R"
+          :title="t('dashboard.avgRr')"
           :value="stats.avgRR"
           icon="target"
           color="warning"
@@ -34,20 +34,20 @@
         <!-- Recent Trades -->
         <div class="glass-card p-6">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold">Recent Trades</h3>
+            <h3 class="text-lg font-semibold">{{ t('dashboard.recentTrades') }}</h3>
             <router-link to="/journal" class="text-sm text-vether-primary-light hover:underline">
-              View all →
+              {{ t('dashboard.viewAll') }}
             </router-link>
           </div>
-          
+
           <div class="space-y-3">
             <div v-if="recentTrades.length === 0" class="text-center py-8 text-vether-text-secondary">
-              <p>No trades yet</p>
+              <p>{{ t('dashboard.noTrades') }}</p>
               <router-link to="/journal" class="text-vether-primary-light hover:underline text-sm mt-2">
-                Add your first trade →
+                {{ t('dashboard.addFirstTrade') }}
               </router-link>
             </div>
-            
+
             <div
               v-for="trade in recentTrades"
               :key="trade.id"
@@ -80,8 +80,8 @@
 
         <!-- Quick Actions -->
         <div class="glass-card p-6">
-          <h3 class="text-lg font-semibold mb-4">Quick Actions</h3>
-          
+          <h3 class="text-lg font-semibold mb-4">{{ t('dashboard.quickActions') }}</h3>
+
           <div class="space-y-3">
             <router-link
               to="/journal"
@@ -93,8 +93,8 @@
                 </svg>
               </div>
               <div>
-                <p class="font-medium">Log New Trade</p>
-                <p class="text-sm text-vether-text-secondary">Record your latest trade</p>
+                <p class="font-medium">{{ t('dashboard.logNewTrade') }}</p>
+                <p class="text-sm text-vether-text-secondary">{{ t('dashboard.logNewTradeDesc') }}</p>
               </div>
             </router-link>
 
@@ -108,8 +108,8 @@
                 </svg>
               </div>
               <div>
-                <p class="font-medium">Edit Trading System</p>
-                <p class="text-sm text-vether-text-secondary">Update your strategy</p>
+                <p class="font-medium">{{ t('dashboard.editSystem') }}</p>
+                <p class="text-sm text-vether-text-secondary">{{ t('dashboard.editSystemDesc') }}</p>
               </div>
             </router-link>
 
@@ -123,8 +123,8 @@
                 </svg>
               </div>
               <div>
-                <p class="font-medium">Track Skills</p>
-                <p class="text-sm text-vether-text-secondary">Monitor your progress</p>
+                <p class="font-medium">{{ t('dashboard.trackSkills') }}</p>
+                <p class="text-sm text-vether-text-secondary">{{ t('dashboard.trackSkillsDesc') }}</p>
               </div>
             </router-link>
           </div>
@@ -135,10 +135,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
 import api from '../api'
+import { useI18n } from '../i18n'
+
+const { t, locale } = useI18n()
 
 const stats = ref({
   totalTrades: 0,
@@ -149,10 +152,12 @@ const stats = ref({
 
 const recentTrades = ref([])
 
+const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+
 const formatDate = (dateStr) => {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
 }
 
 const fetchStats = async () => {

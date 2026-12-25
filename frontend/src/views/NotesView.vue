@@ -3,14 +3,14 @@
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-2xl font-bold">Notes</h2>
-          <p class="text-vether-text-secondary mt-1">Capture your insights and ideas</p>
+          <h2 class="text-2xl font-bold">{{ t('notes.title') }}</h2>
+          <p class="text-vether-text-secondary mt-1">{{ t('notes.subtitle') }}</p>
         </div>
         <button @click="showModal = true" class="btn-primary flex items-center gap-2">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
-          Add Note
+          {{ t('notes.add') }}
         </button>
       </div>
 
@@ -27,7 +27,7 @@
               <h3 class="text-lg font-semibold mb-1">{{ note.title }}</h3>
               <div class="flex items-center gap-2 mb-3">
                 <span v-if="note.category" class="badge-info text-xs">
-                  {{ note.category }}
+                  {{ categoryLabel(note.category) }}
                 </span>
                 <span v-if="note.is_pinned" class="text-vether-warning">
                   <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -48,7 +48,7 @@
               @click.stop="deleteNote(note.id)"
               class="text-vether-danger hover:text-vether-danger/80 transition-colors"
             >
-              Delete
+              {{ t('notes.delete') }}
             </button>
           </div>
 
@@ -64,7 +64,7 @@
         </div>
 
         <div v-if="notes.length === 0" class="col-span-full text-center py-12 text-vether-text-secondary">
-          <p>No notes yet. Click "Add Note" to get started!</p>
+          <p>{{ t('notes.empty') }}</p>
         </div>
       </div>
     </div>
@@ -72,46 +72,46 @@
     <!-- Add/Edit Note Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
       <div class="glass-card p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <h3 class="text-xl font-bold mb-6">{{ editingNote ? 'Edit' : 'Add' }} Note</h3>
-        
+        <h3 class="text-xl font-bold mb-6">{{ editingNote ? t('notes.modalEdit') : t('notes.modalAdd') }}</h3>
+
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium mb-2">Title</label>
-            <input v-model="form.title" required class="input-field" placeholder="Note title" />
+            <label class="block text-sm font-medium mb-2">{{ t('notes.titleLabel') }}</label>
+            <input v-model="form.title" required class="input-field" :placeholder="t('notes.titlePh')" />
           </div>
 
           <div>
-            <label class="block text-sm font-medium mb-2">Content</label>
-            <textarea v-model="form.content" rows="8" required class="input-field" placeholder="Write your note..."></textarea>
+            <label class="block text-sm font-medium mb-2">{{ t('notes.content') }}</label>
+            <textarea v-model="form.content" rows="8" required class="input-field" :placeholder="t('notes.contentPh')"></textarea>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-medium mb-2">Category</label>
+              <label class="block text-sm font-medium mb-2">{{ t('notes.category') }}</label>
               <select v-model="form.category" class="input-field">
-                <option value="">None</option>
-                <option value="general">General</option>
-                <option value="insight">Insight</option>
-                <option value="market_analysis">Market Analysis</option>
-                <option value="psychology">Psychology</option>
-                <option value="strategy">Strategy</option>
+                <option value="">{{ t('notes.catNone') }}</option>
+                <option value="general">{{ t('notes.catGeneral') }}</option>
+                <option value="insight">{{ t('notes.catInsight') }}</option>
+                <option value="market_analysis">{{ t('notes.catMarket') }}</option>
+                <option value="psychology">{{ t('notes.catPsychology') }}</option>
+                <option value="strategy">{{ t('notes.catStrategy') }}</option>
               </select>
             </div>
 
             <div>
-              <label class="block text-sm font-medium mb-2">Tags (comma-separated)</label>
-              <input v-model="form.tags" class="input-field" placeholder="e.g., forex, eurusd, breakout" />
+              <label class="block text-sm font-medium mb-2">{{ t('notes.tags') }}</label>
+              <input v-model="form.tags" class="input-field" :placeholder="t('notes.tagsPh')" />
             </div>
           </div>
 
           <div class="flex items-center gap-2">
             <input v-model="form.is_pinned" type="checkbox" id="pinned" class="w-4 h-4 rounded bg-vether-surface border-vether-border" />
-            <label for="pinned" class="text-sm">Pin this note</label>
+            <label for="pinned" class="text-sm">{{ t('notes.pin') }}</label>
           </div>
 
           <div class="flex gap-3 pt-4">
-            <button type="submit" class="btn-primary flex-1">{{ editingNote ? 'Update' : 'Add' }} Note</button>
-            <button type="button" @click="closeModal" class="btn-secondary flex-1">Cancel</button>
+            <button type="submit" class="btn-primary flex-1">{{ editingNote ? t('notes.submitUpdate') : t('notes.submitAdd') }}</button>
+            <button type="button" @click="closeModal" class="btn-secondary flex-1">{{ t('notes.cancel') }}</button>
           </div>
         </form>
       </div>
@@ -120,9 +120,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
+import { useI18n } from '../i18n'
+
+const { t, locale } = useI18n()
 
 const notes = ref([])
 const showModal = ref(false)
@@ -134,6 +137,18 @@ const form = ref({
   tags: '',
   is_pinned: 0
 })
+
+const categoryMap = {
+  general: 'notes.catGeneral',
+  insight: 'notes.catInsight',
+  market_analysis: 'notes.catMarket',
+  psychology: 'notes.catPsychology',
+  strategy: 'notes.catStrategy'
+}
+
+const categoryLabel = (category) => {
+  return categoryMap[category] ? t(categoryMap[category]) : category
+}
 
 const editNote = (note) => {
   editingNote.value = note
@@ -150,7 +165,7 @@ const closeModal = () => {
 const handleSubmit = async () => {
   try {
     const data = { ...form.value, is_pinned: form.value.is_pinned ? 1 : 0 }
-    
+
     if (editingNote.value) {
       await api.put(`/notes/${editingNote.value.id}`, data)
     } else {
@@ -164,8 +179,8 @@ const handleSubmit = async () => {
 }
 
 const deleteNote = async (id) => {
-  if (!confirm('Are you sure you want to delete this note?')) return
-  
+  if (!confirm(t('notes.deleteConfirm'))) return
+
   try {
     await api.delete(`/notes/${id}`)
     fetchNotes()
@@ -174,8 +189,10 @@ const deleteNote = async (id) => {
   }
 }
 
+const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+
 const formatDate = (dateStr) => {
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 const fetchNotes = async () => {

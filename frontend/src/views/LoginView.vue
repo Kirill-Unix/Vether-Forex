@@ -6,13 +6,18 @@
     <div class="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-vether-bg to-transparent"></div>
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-vether-bg to-transparent"></div>
 
+    <!-- Language switcher -->
+    <div class="absolute right-5 top-5 z-20">
+      <LanguageSwitcher />
+    </div>
+
     <div class="relative z-10 flex min-h-screen flex-col">
       <div class="grid flex-1 grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] items-center px-6 sm:px-10 lg:px-16 xl:px-24">
         <!-- Hero side -->
         <div class="hidden lg:flex flex-col justify-center pr-10">
           <div class="inline-flex items-center gap-2 self-start rounded-full border border-vether-primary/30 bg-vether-primary/10 px-4 py-1.5 mb-8 backdrop-blur-sm">
             <span class="h-1.5 w-1.5 rounded-full bg-vether-primary animate-pulse"></span>
-            <span class="font-mono text-xs tracking-[0.25em] text-vether-primary-light">FOREX TRADING JOURNAL</span>
+            <span class="font-mono text-xs tracking-[0.25em] text-vether-primary-light">{{ t('login.badge') }}</span>
           </div>
 
           <h1 class="text-[clamp(3.4rem,7vw,6.5rem)] font-black leading-[0.95] tracking-tight text-white">
@@ -21,16 +26,15 @@
           </h1>
 
           <p class="mt-6 max-w-xl text-lg leading-relaxed text-vether-text-secondary">
-            Профессиональный журнал трейдера: фиксируй стратегию, сделки, навыки и идеи —
-            и смотри, как твоя статистика растёт от сделки к сделке.
+            {{ t('login.heroSubtitle') }}
           </p>
 
           <div class="mt-10 grid max-w-xl grid-cols-3 gap-4">
-            <div v-for="stat in stats" :key="stat.label" class="glass-card px-4 py-3.5">
+            <div v-for="stat in stats" :key="stat.key" class="glass-card px-4 py-3.5">
               <p class="font-mono text-xl font-bold" :class="stat.positive ? 'text-vether-primary' : 'text-vether-accent'">
                 {{ stat.value }}
               </p>
-              <p class="mt-0.5 text-xs uppercase tracking-wider text-vether-text-secondary">{{ stat.label }}</p>
+              <p class="mt-0.5 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t(stat.key) }}</p>
             </div>
           </div>
 
@@ -41,7 +45,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" />
                 </svg>
               </span>
-              Trading System
+              {{ t('login.featureSystem') }}
             </div>
             <div class="flex items-center gap-2 text-sm text-vether-text-secondary">
               <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-vether-accent/10 text-vether-accent">
@@ -49,7 +53,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                 </svg>
               </span>
-              Journal & Stats
+              {{ t('login.featureJournal') }}
             </div>
             <div class="flex items-center gap-2 text-sm text-vether-text-secondary">
               <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-vether-warning/10 text-vether-warning">
@@ -57,7 +61,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
               </span>
-              Skills & Notes
+              {{ t('login.featureSkills') }}
             </div>
           </div>
         </div>
@@ -72,7 +76,7 @@
                 </svg>
               </div>
               <h1 class="text-3xl font-black tracking-tight">VETHER <span class="gradient-text">FOREX</span></h1>
-              <p class="mt-1 text-sm text-vether-text-secondary">Forex Trading Journal</p>
+              <p class="mt-1 text-sm text-vether-text-secondary">{{ t('login.brandSub') }}</p>
             </div>
 
             <div class="glass-card p-8 relative overflow-visible">
@@ -86,7 +90,7 @@
                 </div>
                 <div>
                   <p class="text-lg font-bold leading-none">Vether Forex</p>
-                  <p class="mt-1 text-xs text-vether-text-secondary">Trading Journal</p>
+                  <p class="mt-1 text-xs text-vether-text-secondary">{{ t('login.brandSub') }}</p>
                 </div>
               </div>
 
@@ -98,7 +102,7 @@
                     ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
                     : 'text-vether-text-secondary hover:text-vether-text'"
                 >
-                  Вход
+                  {{ t('login.tabLogin') }}
                 </button>
                 <button
                   @click="mode = 'register'"
@@ -107,13 +111,13 @@
                     ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
                     : 'text-vether-text-secondary hover:text-vether-text'"
                 >
-                  Регистрация
+                  {{ t('login.tabRegister') }}
                 </button>
               </div>
 
               <form @submit.prevent="handleSubmit" class="space-y-4">
                 <div v-if="mode === 'register'">
-                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">Email</label>
+                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('login.fieldEmail') }}</label>
                   <input
                     v-model="form.email"
                     type="email"
@@ -124,7 +128,7 @@
                 </div>
 
                 <div>
-                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">Username</label>
+                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('login.fieldUsername') }}</label>
                   <input
                     v-model="form.username"
                     type="text"
@@ -135,7 +139,7 @@
                 </div>
 
                 <div>
-                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">Password</label>
+                  <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('login.fieldPassword') }}</label>
                   <input
                     v-model="form.password"
                     type="password"
@@ -165,25 +169,25 @@
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                     </svg>
-                    Загрузка...
+                    {{ t('login.loading') }}
                   </span>
-                  <span v-else>{{ mode === 'login' ? 'Войти в терминал' : 'Создать аккаунт' }}</span>
+                  <span v-else>{{ mode === 'login' ? t('login.submitLogin') : t('login.submitRegister') }}</span>
                 </button>
               </form>
 
               <p class="mt-6 text-center text-xs text-vether-text-secondary">
-                {{ mode === 'login' ? 'Нет аккаунта?' : 'Уже есть аккаунт?' }}
+                {{ mode === 'login' ? t('login.noAccount') : t('login.haveAccount') }}
                 <button
                   @click="mode = mode === 'login' ? 'register' : 'login'"
                   class="font-semibold text-vether-primary-light hover:underline"
                 >
-                  {{ mode === 'login' ? 'Зарегистрироваться' : 'Войти' }}
+                  {{ mode === 'login' ? t('login.toRegister') : t('login.toLogin') }}
                 </button>
               </p>
             </div>
 
             <p class="mt-5 text-center text-[11px] text-vether-text-secondary/70">
-              Ваши данные защищены шифрованием · Vether Forex © 2026
+              {{ t('login.footer') }} · Vether Forex © 2026
             </p>
           </div>
         </div>
@@ -192,16 +196,16 @@
       <!-- Ticker strip -->
       <div class="ticker-wrap relative z-10 border-t border-vether-border/50 bg-vether-bg/60 backdrop-blur-md py-2.5">
         <div class="ticker items-center whitespace-nowrap font-mono text-xs">
-          <span v-for="t in tickers" :key="t.symbol" class="flex flex-shrink-0 items-center gap-2">
-            <span class="text-vether-text-secondary">{{ t.symbol }}</span>
+          <span v-for="t2 in tickers" :key="t2.symbol" class="flex flex-shrink-0 items-center gap-2">
+            <span class="text-vether-text-secondary">{{ t2.symbol }}</span>
             <span
               class="font-semibold transition-colors duration-300"
-              :class="t.flash === 'up' ? 'text-vether-primary' : t.flash === 'down' ? 'text-vether-accent' : 'text-vether-text'"
+              :class="t2.flash === 'up' ? 'text-vether-primary' : t2.flash === 'down' ? 'text-vether-accent' : 'text-vether-text'"
             >
-              {{ formatPrice(t) }}
+              {{ formatPrice(t2) }}
             </span>
-            <span :class="t.change >= 0 ? 'text-vether-primary' : 'text-vether-accent'">
-              {{ t.change >= 0 ? '▲' : '▼' }} {{ Math.abs(t.change).toFixed(2) }}%
+            <span :class="t2.change >= 0 ? 'text-vether-primary' : 'text-vether-accent'">
+              {{ t2.change >= 0 ? '▲' : '▼' }} {{ Math.abs(t2.change).toFixed(2) }}%
             </span>
           </span>
         </div>
@@ -214,10 +218,13 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useI18n } from '../i18n'
 import TradingScene3D from '../components/three/TradingScene3D.vue'
+import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const { t } = useI18n()
 
 const mode = ref('login')
 const error = ref('')
@@ -228,9 +235,9 @@ const form = reactive({
 })
 
 const stats = [
-  { label: 'Win Rate', value: '64.8%', positive: true },
-  { label: 'Avg R:R', value: '1:2.4', positive: true },
-  { label: 'P&L Today', value: '+$1,284', positive: true },
+  { key: 'login.statWinRate', value: '64.8%', positive: true },
+  { key: 'login.statRr', value: '1:2.4', positive: true },
+  { key: 'login.statPnl', value: '+$1,284', positive: true },
 ]
 
 const tickers = ref([
@@ -242,10 +249,10 @@ const tickers = ref([
   { symbol: 'US30', price: 43215, change: -0.11, decimals: 0, flash: '' },
 ])
 
-const formatPrice = (t) => {
-  return t.price.toLocaleString('en-US', {
-    minimumFractionDigits: t.decimals,
-    maximumFractionDigits: t.decimals,
+const formatPrice = (item) => {
+  return item.price.toLocaleString('en-US', {
+    minimumFractionDigits: item.decimals,
+    maximumFractionDigits: item.decimals,
   })
 }
 
@@ -260,19 +267,19 @@ let tickTimer = null
 const flashTimers = new Set()
 
 const tick = () => {
-  tickers.value.forEach((t) => {
-    const vol = volatility(t.symbol)
+  tickers.value.forEach((item) => {
+    const vol = volatility(item.symbol)
     const delta = (Math.random() - 0.5) * 2 * vol
-    const prev = t.price
+    const prev = item.price
     const next = prev * (1 + delta)
 
-    t.price = +next.toFixed(t.decimals)
-    t.change = +(t.change + delta * 100).toFixed(2)
+    item.price = +next.toFixed(item.decimals)
+    item.change = +(item.change + delta * 100).toFixed(2)
 
-    if (t.price !== prev) {
-      t.flash = t.price > prev ? 'up' : 'down'
+    if (item.price !== prev) {
+      item.flash = item.price > prev ? 'up' : 'down'
       const id = setTimeout(() => {
-        t.flash = ''
+        item.flash = ''
         flashTimers.delete(id)
       }, 800)
       flashTimers.add(id)
@@ -294,10 +301,10 @@ const loadRealRates = async () => {
       'USD/JPY': rates.JPY || null,
     }
 
-    tickers.value.forEach((t) => {
-      const v = map[t.symbol]
+    tickers.value.forEach((item) => {
+      const v = map[item.symbol]
       if (v && Number.isFinite(v)) {
-        t.price = +v.toFixed(t.decimals)
+        item.price = +v.toFixed(item.decimals)
       }
     })
   } catch (e) {
@@ -332,7 +339,7 @@ const handleSubmit = async () => {
     if (Array.isArray(detail)) {
       error.value = detail.map((d) => d.msg).join(', ')
     } else {
-      error.value = detail || 'Ошибка соединения с сервером. Попробуйте ещё раз.'
+      error.value = detail || t('login.errorFallback')
     }
   }
 }

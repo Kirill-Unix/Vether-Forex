@@ -8,6 +8,8 @@
 
     <!-- Right side actions -->
     <div class="flex items-center gap-4">
+      <LanguageSwitcher />
+
       <!-- Date/Time -->
       <div class="text-right">
         <p class="text-sm font-medium">{{ currentTime }}</p>
@@ -28,26 +30,38 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from '../../i18n'
+import LanguageSwitcher from '../common/LanguageSwitcher.vue'
 
 const route = useRoute()
+const { t, locale } = useI18n()
 const currentTime = ref('')
 const currentDate = ref('')
 
-const pageTitles = {
-  '/': { title: 'Dashboard', subtitle: 'Your trading overview' },
-  '/trading-system': { title: 'Trading System', subtitle: 'Your strategy & rules' },
-  '/journal': { title: 'Trading Journal', subtitle: 'Track your trades' },
-  '/skills': { title: 'Skills', subtitle: 'Track your growth' },
-  '/notes': { title: 'Notes', subtitle: 'Your insights & ideas' },
+const pageKeys = {
+  '/': 'pages.dashboard',
+  '/trading-system': 'pages.tradingSystem',
+  '/journal': 'pages.journal',
+  '/skills': 'pages.skills',
+  '/notes': 'pages.notes',
 }
 
-const pageTitle = computed(() => pageTitles[route.path]?.title || 'Vether Forex')
-const pageSubtitle = computed(() => pageTitles[route.path]?.subtitle || '')
+const pageTitle = computed(() => {
+  const key = pageKeys[route.path]
+  return key ? t(`${key}.title`) : 'Vether Forex'
+})
+
+const pageSubtitle = computed(() => {
+  const key = pageKeys[route.path]
+  return key ? t(`${key}.subtitle`) : ''
+})
+
+const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
 
 const updateTime = () => {
   const now = new Date()
-  currentTime.value = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-  currentDate.value = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  currentTime.value = now.toLocaleTimeString(dateLocale.value, { hour: '2-digit', minute: '2-digit' })
+  currentDate.value = now.toLocaleDateString(dateLocale.value, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 let interval
