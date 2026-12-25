@@ -1,12 +1,12 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <div class="flex items-center justify-between">
+    <div class="space-y-4 sm:space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold">{{ t('notes.title') }}</h2>
-          <p class="text-vether-text-secondary mt-1">{{ t('notes.subtitle') }}</p>
+          <h2 class="text-xl font-bold sm:text-2xl">{{ t('notes.title') }}</h2>
+          <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('notes.subtitle') }}</p>
         </div>
-        <button @click="showModal = true" class="btn-primary flex items-center gap-2">
+        <button @click="showModal = true" class="btn-primary flex items-center gap-2 whitespace-nowrap text-sm sm:text-base">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
@@ -71,7 +71,7 @@
 
     <!-- Add/Edit Note Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
-      <div class="glass-card p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="glass-card p-5 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <h3 class="text-xl font-bold mb-6">{{ editingNote ? t('notes.modalEdit') : t('notes.modalAdd') }}</h3>
 
         <form @submit.prevent="handleSubmit" class="space-y-4">
@@ -85,7 +85,7 @@
             <textarea v-model="form.content" rows="8" required class="input-field" :placeholder="t('notes.contentPh')"></textarea>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('notes.category') }}</label>
               <select v-model="form.category" class="input-field">

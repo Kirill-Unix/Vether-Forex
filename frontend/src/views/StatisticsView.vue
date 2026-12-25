@@ -1,8 +1,8 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <div class="glass-card p-4">
-        <div class="flex flex-wrap items-center gap-3">
+    <div class="space-y-4 sm:space-y-6">
+      <div class="glass-card p-3 sm:p-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
           <div class="flex flex-wrap items-center gap-1 rounded-xl border border-vether-border/70 bg-vether-surface/50 p-1">
             <button
               v-for="preset in presets"
@@ -18,28 +18,30 @@
             </button>
           </div>
 
-          <div class="ml-auto flex flex-wrap items-center gap-2">
+          <div class="flex w-full flex-col gap-2 lg:ml-auto lg:w-auto lg:flex-row lg:items-center">
             <input
               v-model="filters.month"
               type="month"
-              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
+              class="input-field w-full py-2 font-mono text-xs [color-scheme:dark] lg:w-auto"
               :aria-label="t('stats.monthLabel')"
               @change="applyMonth"
             />
-            <input
-              v-model="filters.from"
-              type="date"
-              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
-              :aria-label="t('stats.from')"
-            />
-            <span class="text-xs text-vether-text-secondary">—</span>
-            <input
-              v-model="filters.to"
-              type="date"
-              class="input-field w-auto py-2 font-mono text-xs [color-scheme:dark]"
-              :aria-label="t('stats.to')"
-            />
-            <button type="button" class="btn-primary px-4 py-2 text-xs" @click="applyCustom">
+            <div class="flex items-center gap-2">
+              <input
+                v-model="filters.from"
+                type="date"
+                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                :aria-label="t('stats.from')"
+              />
+              <span class="text-xs text-vether-text-secondary">—</span>
+              <input
+                v-model="filters.to"
+                type="date"
+                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                :aria-label="t('stats.to')"
+              />
+            </div>
+            <button type="button" class="btn-primary w-full px-4 py-2 text-xs lg:w-auto" @click="applyCustom">
               {{ t('stats.apply') }}
             </button>
           </div>
@@ -52,7 +54,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           :title="t('dashboard.totalTrades')"
           :value="detailed.totalTrades"
@@ -79,8 +81,8 @@
         />
       </div>
 
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass-card p-4">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div class="glass-card p-3 sm:p-4">
           <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.winningTrades') }}</p>
           <p class="mt-1 text-2xl font-bold text-vether-success">{{ detailed.winningTrades }}</p>
         </div>
@@ -107,7 +109,7 @@
 
       <template v-else>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="glass-card p-6 lg:col-span-2">
+          <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-lg font-semibold">{{ t('stats.equityCurve') }}</h3>
@@ -122,7 +124,7 @@
             </div>
 
             <div v-if="equityChart">
-              <svg :viewBox="`0 0 ${equityChart.width} ${equityChart.height}`" class="h-56 w-full select-none">
+              <svg :viewBox="`0 0 ${equityChart.width} ${equityChart.height}`" class="h-44 w-full select-none sm:h-56">
                 <defs>
                   <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#a29bfe" stop-opacity="0.35" />
@@ -232,7 +234,7 @@
             </p>
           </div>
 
-          <div class="glass-card p-6">
+          <div class="glass-card p-4 sm:p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.distribution') }}</h3>
             <div class="flex flex-col items-center">
               <div class="relative h-44 w-44">
@@ -275,13 +277,13 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="glass-card p-6 lg:col-span-2">
+          <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byPair') }}</h3>
             <div v-if="detailed.byPair.length" class="space-y-4">
               <div
                 v-for="row in detailed.byPair"
                 :key="row.pair"
-                class="grid grid-cols-[5rem_1fr_5.5rem] items-center gap-3"
+                class="grid grid-cols-[4.2rem_1fr_4.2rem] items-center gap-2 sm:grid-cols-[5rem_1fr_5.5rem] sm:gap-3"
               >
                 <div class="min-w-0">
                   <p class="truncate font-mono text-xs font-semibold">{{ row.pair }}</p>
@@ -311,9 +313,9 @@
             <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
           </div>
 
-          <div class="glass-card p-6">
+          <div class="glass-card p-4 sm:p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.byDirection') }}</h3>
-            <div class="space-y-6">
+            <div class="space-y-4 sm:space-y-6">
               <div v-for="dir in directions" :key="dir.key">
                 <div class="mb-2 flex items-center justify-between">
                   <span :class="dir.key === 'long' ? 'badge-success' : 'badge-danger'">{{ t(dir.labelKey) }}</span>
@@ -341,13 +343,15 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="glass-card p-6 lg:col-span-2">
+          <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-lg font-semibold">{{ periodChart.title }}</h3>
               <span class="text-[11px] text-vether-text-secondary">{{ t('stats.clickToFilter') }}</span>
             </div>
             <div v-if="periodChart.rows.length">
-              <div class="relative flex h-52 items-stretch gap-4 px-2">
+              <div class="overflow-x-auto pb-1">
+              <div :style="{ minWidth: chartMinWidth + 'px' }">
+              <div class="relative flex h-44 items-stretch gap-4 px-2 sm:h-52 sm:gap-6">
                 <div class="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-vether-border/70"></div>
                 <div
                   v-for="row in periodChart.rows"
@@ -375,7 +379,7 @@
                   </div>
                 </div>
               </div>
-              <div class="mt-3 flex gap-4 px-2">
+              <div class="mt-3 flex gap-4 px-2 sm:gap-6">
                 <div
                   v-for="row in periodChart.rows"
                   :key="row.key"
@@ -386,11 +390,13 @@
                   <p class="mt-0.5 text-[10px] text-vether-text-secondary">{{ row.trades }} · {{ row.winRate }}%</p>
                 </div>
               </div>
+              </div>
+              </div>
             </div>
             <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
           </div>
 
-          <div class="glass-card p-6">
+          <div class="glass-card p-4 sm:p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.keyMetrics') }}</h3>
             <dl class="space-y-3 text-sm">
               <div class="flex items-center justify-between">
@@ -420,7 +426,7 @@
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div class="glass-card p-5">
+          <div class="glass-card p-4 sm:p-5">
             <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.bestTrade') }}</p>
             <div v-if="detailed.bestTrade" class="flex items-center justify-between">
               <div class="flex items-center gap-3">
@@ -668,6 +674,8 @@ const periodChart = computed(() => {
 const periodMax = computed(() =>
   Math.max(1, ...periodChart.value.rows.map((row) => Math.abs(row.profit)))
 )
+
+const chartMinWidth = computed(() => Math.max(periodChart.value.rows.length * 56, 280))
 
 const monthBarHeight = (value) => {
   if (!value) return 0

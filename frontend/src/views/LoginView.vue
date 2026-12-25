@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen overflow-hidden bg-vether-bg">
+  <div class="relative min-h-screen overflow-x-hidden bg-vether-bg">
     <TradingScene3D />
 
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(5,7,13,0.72)_100%)]"></div>
@@ -7,12 +7,12 @@
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-vether-bg to-transparent"></div>
 
     <!-- Language switcher -->
-    <div class="absolute right-5 top-5 z-20">
+    <div class="absolute right-4 top-4 z-20 sm:right-5 sm:top-5">
       <LanguageSwitcher />
     </div>
 
     <div class="relative z-10 flex min-h-screen flex-col">
-      <div class="grid flex-1 grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] items-center px-6 sm:px-10 lg:px-16 xl:px-24">
+      <div class="grid flex-1 grid-cols-1 items-center px-4 pb-6 pt-20 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-16 lg:py-0 xl:px-24">
         <!-- Hero side -->
         <div class="hidden lg:flex flex-col justify-center pr-10">
           <div class="inline-flex items-center gap-2 self-start rounded-full border border-vether-primary/30 bg-vether-primary/10 px-4 py-1.5 mb-8 backdrop-blur-sm">
@@ -79,7 +79,7 @@
               <p class="mt-1 text-sm text-vether-text-secondary">{{ t('login.brandSub') }}</p>
             </div>
 
-            <div class="glass-card p-8 relative overflow-visible">
+            <div class="glass-card p-5 sm:p-8 relative overflow-visible">
               <div class="pointer-events-none absolute -top-px left-8 right-8 h-px bg-gradient-to-r from-transparent via-vether-primary/70 to-transparent"></div>
 
               <div class="mb-6 flex items-center gap-3">

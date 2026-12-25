@@ -1,9 +1,9 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
+    <div class="space-y-4 sm:space-y-6">
       <router-link
         to="/statistics"
-        class="glass-card-hover group flex items-center justify-between p-5"
+        class="glass-card-hover group flex items-center justify-between gap-3 p-4 sm:p-5"
       >
         <div class="flex items-center gap-4">
           <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-vether-primary/20 text-vether-primary-light">
@@ -26,8 +26,8 @@
         </svg>
       </router-link>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="glass-card p-6">
+      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <div class="glass-card p-4 sm:p-6">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold">{{ t('dashboard.recentTrades') }}</h3>
             <router-link to="/journal" class="text-sm text-vether-primary-light hover:underline">
@@ -73,7 +73,7 @@
           </div>
         </div>
 
-        <div class="glass-card p-6">
+        <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4">{{ t('dashboard.quickActions') }}</h3>
 
           <div class="space-y-3">

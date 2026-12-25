@@ -1,12 +1,12 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <div class="flex items-center justify-between">
+    <div class="space-y-4 sm:space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold">{{ t('skills.title') }}</h2>
-          <p class="text-vether-text-secondary mt-1">{{ t('skills.subtitle') }}</p>
+          <h2 class="text-xl font-bold sm:text-2xl">{{ t('skills.title') }}</h2>
+          <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('skills.subtitle') }}</p>
         </div>
-        <button @click="showModal = true" class="btn-primary flex items-center gap-2">
+        <button @click="showModal = true" class="btn-primary flex items-center gap-2 whitespace-nowrap text-sm sm:text-base">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
@@ -64,7 +64,7 @@
 
     <!-- Add/Edit Skill Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
-      <div class="glass-card p-8 max-w-md w-full">
+      <div class="glass-card p-5 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto">
         <h3 class="text-xl font-bold mb-6">{{ editingSkill ? t('skills.modalEdit') : t('skills.modalAdd') }}</h3>
 
         <form @submit.prevent="handleSubmit" class="space-y-4">

@@ -40,6 +40,10 @@ const messages = {
       journal: 'Журнал',
       skills: 'Навыки',
       notes: 'Заметки',
+      collapse: 'Свернуть',
+      expand: 'Развернуть',
+      menu: 'Открыть меню',
+      logout: 'Выйти',
     },
     pages: {
       dashboard: { title: 'Дашборд', subtitle: 'Обзор вашей торговли' },
@@ -265,6 +269,10 @@ const messages = {
       journal: 'Journal',
       skills: 'Skills',
       notes: 'Notes',
+      collapse: 'Collapse',
+      expand: 'Expand',
+      menu: 'Open menu',
+      logout: 'Log out',
     },
     pages: {
       dashboard: { title: 'Dashboard', subtitle: 'Your trading overview' },
