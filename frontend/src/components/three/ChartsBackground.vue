@@ -1,5 +1,22 @@
 <template>
   <div ref="container" class="fixed inset-0 z-0 pointer-events-none"></div>
+
+  <div
+    class="pointer-events-none fixed bottom-5 left-[280px] z-20 hidden items-center gap-3 rounded-xl border border-vether-border/70 bg-vether-bg/70 px-4 py-2 font-mono text-[11px] backdrop-blur-md sm:flex"
+  >
+    <span class="flex items-center gap-1.5">
+      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-vether-success"></span>
+      <span class="font-semibold tracking-wide text-vether-text">EUR/USD</span>
+    </span>
+    <span class="text-vether-text-secondary">H1</span>
+    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">{{ hud.price }}</span>
+    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">
+      {{ hud.up ? '▲ +' : '▼ -' }}{{ hud.change }}%
+    </span>
+    <span class="hidden text-vether-text-secondary/70 xl:inline">
+      O {{ hud.open }} H {{ hud.high }} L {{ hud.low }}
+    </span>
+  </div>
 </template>
 
 <script setup>
@@ -12,14 +29,30 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 const container = ref(null)
 
+const hud = ref({
+  price: '1.0894',
+  change: '0.24',
+  up: true,
+  open: '1.0850',
+  high: '1.0920',
+  low: '1.0782',
+})
+
 const GREEN = 0x0ecb81
 const GREEN_LIGHT = 0x35e0a1
 const RED = 0xf6465d
 const ACCENT = 0xa29bfe
 const BG = 0x05070d
 const FLOOR_Y = -9
+const CENTER_Y = 4
+const BASE_PRICE = 1.085
+const DISPLAY_RANGE = 0.014
 
 let scene, camera, renderer, composer, bloomPass, chart
+let chartMeta = null
+let labelsGroup = null
+let headerSprite = null
+let disposed = false
 let rafId = 0
 let onResizeHandler = null
 let onPointerMove = null
@@ -35,6 +68,62 @@ const mulberry32 = (a) => {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+const roundRect = (ctx, x, y, w, h, r) => {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+  ctx.lineTo(x + r, y + h)
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.closePath()
+}
+
+const makeSprite = (w, h, worldHeight, draw, options = {}) => {
+  const { opacity = 1, anchor = 'center', depthTest = true, renderOrder = 0 } = options
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  draw(ctx, w, h)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    depthTest,
+    toneMapped: false,
+    opacity,
+  })
+
+  const sprite = new THREE.Sprite(material)
+  sprite.scale.set((w / h) * worldHeight, worldHeight, 1)
+  if (anchor === 'left') sprite.center.set(0, 0.5)
+  if (anchor === 'right') sprite.center.set(1, 0.5)
+  sprite.renderOrder = renderOrder
+  return sprite
+}
+
+const disposeObject = (obj) => {
+  obj.traverse((child) => {
+    if (child.geometry) child.geometry.dispose()
+    if (child.material) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material]
+      mats.forEach((m) => {
+        if (m.map) m.map.dispose()
+        m.dispose()
+      })
+    }
+  })
 }
 
 const buildChart = () => {
@@ -63,11 +152,16 @@ const buildChart = () => {
     max = Math.max(max, high)
   }
 
-  const targetRange = 21
-  const scaleY = targetRange / (max - min)
+  const scaleY = 21 / (max - min)
   const mid = (max + min) / 2
-  const centerY = 4
-  const mapY = (v) => (v - mid) * scaleY + centerY
+  const mapY = (v) => (v - mid) * scaleY + CENTER_Y
+  const priceScale = DISPLAY_RANGE / (max - min)
+  const priceAt = (v) => BASE_PRICE + (v - mid) * priceScale
+  const priceAtY = (y) => priceAt((y - CENTER_Y) / scaleY + mid)
+
+  const yTop = mapY(max)
+  const yBottom = mapY(min)
+  const half = totalWidth / 2
 
   const greenMat = new THREE.MeshStandardMaterial({
     color: GREEN,
@@ -86,9 +180,7 @@ const buildChart = () => {
   const greenDim = new THREE.MeshBasicMaterial({ color: GREEN, transparent: true, opacity: 0.09, depthWrite: false })
   const redDim = new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0.09, depthWrite: false })
 
-  const unit = new THREE.BoxGeometry(1, 1, 1)
   const reflection = new THREE.Group()
-
   const wickGeo = new THREE.BoxGeometry(0.07, 1, 0.07)
   const bodyGeo = new THREE.BoxGeometry(0.72, 1, 0.16)
 
@@ -130,11 +222,13 @@ const buildChart = () => {
 
   const period = 8
   const maPoints = []
+  let maLast = 0
   for (let i = 0; i < count; i++) {
     const from = Math.max(0, i - period + 1)
     let sum = 0
     for (let j = from; j <= i; j++) sum += candles[j].close
     const avg = sum / (i - from + 1)
+    maLast = avg
     const x = (i - (count - 1) / 2) * spacing
     maPoints.push(new THREE.Vector3(x, mapY(avg), 0.22))
   }
@@ -146,18 +240,19 @@ const buildChart = () => {
     roughness: 0.25,
     metalness: 0.1,
   })
-  const maTube = new THREE.Mesh(new THREE.TubeGeometry(maCurve, 400, 0.075, 6, false), maMat)
-  group.add(maTube)
-
-  const glowMat = new THREE.MeshBasicMaterial({
-    color: ACCENT,
-    transparent: true,
-    opacity: 0.14,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  const maGlow = new THREE.Mesh(new THREE.TubeGeometry(maCurve, 220, 0.26, 6, false), glowMat)
-  group.add(maGlow)
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(maCurve, 400, 0.075, 6, false), maMat))
+  group.add(
+    new THREE.Mesh(
+      new THREE.TubeGeometry(maCurve, 220, 0.26, 6, false),
+      new THREE.MeshBasicMaterial({
+        color: ACCENT,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    )
+  )
 
   const rMa = new THREE.Mesh(
     new THREE.TubeGeometry(maCurve, 180, 0.075, 5, false),
@@ -168,8 +263,22 @@ const buildChart = () => {
   group.add(rMa)
 
   const volGeo = new THREE.BoxGeometry(0.66, 1, 0.5)
-  const volGreen = new THREE.MeshStandardMaterial({ color: GREEN, emissive: GREEN, emissiveIntensity: 0.45, transparent: true, opacity: 0.55, roughness: 0.5 })
-  const volRed = new THREE.MeshStandardMaterial({ color: RED, emissive: RED, emissiveIntensity: 0.45, transparent: true, opacity: 0.55, roughness: 0.5 })
+  const volGreen = new THREE.MeshStandardMaterial({
+    color: GREEN,
+    emissive: GREEN,
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.55,
+    roughness: 0.5,
+  })
+  const volRed = new THREE.MeshStandardMaterial({
+    color: RED,
+    emissive: RED,
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.55,
+    roughness: 0.5,
+  })
 
   for (let i = 0; i < count; i++) {
     const x = (i - (count - 1) / 2) * spacing
@@ -201,8 +310,332 @@ const buildChart = () => {
   backdropGrid.material.opacity = 0.16
   group.add(backdropGrid)
 
-  group.userData = { totalWidth, unit, wickGeo, bodyGeo }
-  return group
+  const last = candles[count - 1]
+  const first = candles[0]
+
+  let buyIdx = 0
+  let sellIdx = 0
+  for (let i = 1; i < count; i++) {
+    if (candles[i].close < candles[buyIdx].close) buyIdx = i
+    if (candles[i].close > candles[sellIdx].close) sellIdx = i
+  }
+
+  const lastUp = last.close >= last.open
+  const lastPrice = priceAt(last.close)
+  const firstPrice = priceAt(first.open)
+  const changePct = ((lastPrice - firstPrice) / firstPrice) * 100
+
+  hud.value = {
+    price: lastPrice.toFixed(4),
+    change: Math.abs(changePct).toFixed(2),
+    up: changePct >= 0,
+    open: priceAt(last.open).toFixed(4),
+    high: priceAt(last.high).toFixed(4),
+    low: priceAt(last.low).toFixed(4),
+  }
+
+  const meta = {
+    group,
+    mapY,
+    priceAt,
+    priceAtY,
+    count,
+    spacing,
+    totalWidth,
+    half,
+    yTop,
+    yBottom,
+    lastY: mapY(last.close),
+    lastUp,
+    lastPrice,
+    maLastY: mapY(maLast),
+    buyIdx,
+    sellIdx,
+    candles,
+  }
+
+  return meta
+}
+
+const drawPairHeader = (meta) => (ctx, w, h) => {
+  const up = meta.lastUp
+  const color = up ? '#0ecb81' : '#f6465d'
+  const price = meta.lastPrice.toFixed(4)
+  const firstPrice = meta.priceAt(meta.candles[0].open)
+  const changePct = Math.abs(((meta.lastPrice - firstPrice) / firstPrice) * 100).toFixed(2)
+
+  ctx.clearRect(0, 0, w, h)
+
+  ctx.font = '800 112px Inter, sans-serif'
+  ctx.fillStyle = '#f2f5ff'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText('EUR/USD', 12, 122)
+  const titleW = ctx.measureText('EUR/USD').width
+
+  ctx.fillStyle = 'rgba(162,155,254,0.18)'
+  ctx.strokeStyle = 'rgba(162,155,254,0.65)'
+  ctx.lineWidth = 3
+  roundRect(ctx, 12 + titleW + 28, 46, 108, 70, 18)
+  ctx.fill()
+  ctx.stroke()
+  ctx.font = '700 44px "JetBrains Mono", monospace'
+  ctx.fillStyle = '#b8b0ff'
+  ctx.textAlign = 'center'
+  ctx.fillText('H1', 12 + titleW + 28 + 54, 96)
+  ctx.textAlign = 'left'
+
+  ctx.font = '500 34px "JetBrains Mono", monospace'
+  ctx.fillStyle = '#8a94b0'
+  ctx.fillText('EURO / US DOLLAR · SPOT · VETHER TERMINAL', 14, 188)
+
+  ctx.save()
+  ctx.shadowColor = color
+  ctx.shadowBlur = 22
+  ctx.font = '700 96px "JetBrains Mono", monospace'
+  ctx.fillStyle = color
+  ctx.fillText(price, 14, 314)
+  ctx.restore()
+  const priceW = ctx.measureText(price).width
+
+  ctx.font = '700 50px "JetBrains Mono", monospace'
+  ctx.fillStyle = color
+  ctx.fillText(`${up ? '▲' : '▼'} ${up ? '+' : '-'}${changePct}%`, 14 + priceW + 34, 308)
+
+  ctx.font = '500 32px "JetBrains Mono", monospace'
+  ctx.fillStyle = '#7c88a6'
+  const last = meta.candles[meta.candles.length - 1]
+  ctx.fillText(
+    `O ${meta.priceAt(last.open).toFixed(4)}   H ${meta.priceAt(last.high).toFixed(4)}   L ${meta.priceAt(last.low).toFixed(4)}   C ${price}`,
+    14,
+    374
+  )
+}
+
+const buildLabels = () => {
+  if (!scene || !chart || !chartMeta) return
+
+  if (labelsGroup) {
+    chart.remove(labelsGroup)
+    disposeObject(labelsGroup)
+    labelsGroup = null
+  }
+  if (headerSprite) {
+    scene.remove(headerSprite)
+    disposeObject(headerSprite)
+    headerSprite = null
+  }
+
+  const meta = chartMeta
+  const half = meta.half
+  labelsGroup = new THREE.Group()
+
+  const axisX = half + 2.2
+  const ticks = 6
+  const lineMat = new THREE.MeshBasicMaterial({
+    color: 0x2b3b5c,
+    transparent: true,
+    opacity: 0.55,
+  })
+  const vertMat = new THREE.MeshBasicMaterial({
+    color: 0x22314f,
+    transparent: true,
+    opacity: 0.4,
+  })
+
+  for (let k = 0; k < ticks; k++) {
+    const y = meta.yTop - (k * (meta.yTop - meta.yBottom)) / (ticks - 1)
+    const line = new THREE.Mesh(new THREE.BoxGeometry(meta.totalWidth + 1.2, 0.035, 0.035), lineMat)
+    line.position.set(0, y, -0.6)
+    labelsGroup.add(line)
+
+    const priceText = meta.priceAtY(y).toFixed(4)
+    const axisSprite = makeSprite(
+      256,
+      64,
+      0.82,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h)
+        ctx.font = '500 40px "JetBrains Mono", monospace'
+        ctx.fillStyle = '#7d8aa8'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(priceText, 18, h / 2 + 2)
+      },
+      { anchor: 'left', opacity: 0.9, renderOrder: 6 }
+    )
+    axisSprite.position.set(axisX, y, 0.3)
+    labelsGroup.add(axisSprite)
+  }
+
+  for (let i = 6; i < meta.count; i += 6) {
+    const x = (i - (meta.count - 1) / 2) * meta.spacing
+    const vLine = new THREE.Mesh(new THREE.BoxGeometry(0.035, meta.yTop - meta.yBottom + 1, 0.035), vertMat)
+    vLine.position.set(x, (meta.yTop + meta.yBottom) / 2, -0.65)
+    labelsGroup.add(vLine)
+  }
+
+  const timeLabels = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00']
+  timeLabels.forEach((label, idx) => {
+    const t = idx / (timeLabels.length - 1)
+    const x = -half + t * meta.totalWidth
+    const sprite = makeSprite(
+      200,
+      64,
+      0.72,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h)
+        ctx.font = '500 38px "JetBrains Mono", monospace'
+        ctx.fillStyle = '#6f7d9c'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(label, w / 2, h / 2 + 2)
+      },
+      { opacity: 0.85, renderOrder: 6 }
+    )
+    sprite.position.set(x, FLOOR_Y + 0.75, 5)
+    labelsGroup.add(sprite)
+  })
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: ACCENT,
+    emissive: ACCENT,
+    emissiveIntensity: 1.2,
+    transparent: true,
+    opacity: 0.42,
+  })
+  const frameTop = meta.yTop + 2.2
+  const frameBottom = FLOOR_Y + 0.2
+  const frameLeft = -(half + 0.9)
+  const frameRight = half + 0.9
+
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(frameRight - frameLeft + 0.08, 0.09, 0.09), frameMat)
+  topBar.position.set((frameLeft + frameRight) / 2, frameTop, -0.9)
+  labelsGroup.add(topBar)
+  const bottomBar = new THREE.Mesh(new THREE.BoxGeometry(frameRight - frameLeft + 0.08, 0.09, 0.09), frameMat)
+  bottomBar.position.set((frameLeft + frameRight) / 2, frameBottom, -0.9)
+  labelsGroup.add(bottomBar)
+  const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, frameTop - frameBottom, 0.09), frameMat)
+  leftBar.position.set(frameLeft, (frameTop + frameBottom) / 2, -0.9)
+  labelsGroup.add(leftBar)
+  const rightBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, frameTop - frameBottom, 0.09), frameMat)
+  rightBar.position.set(frameRight, (frameTop + frameBottom) / 2, -0.9)
+  labelsGroup.add(rightBar)
+
+  const lastColor = meta.lastUp ? '#0ecb81' : '#f6465d'
+  const lastPoints = [
+    new THREE.Vector3(-half - 1.5, meta.lastY, 0.35),
+    new THREE.Vector3(half + 2.0, meta.lastY, 0.35),
+  ]
+  const lastLineGeo = new THREE.BufferGeometry().setFromPoints(lastPoints)
+  const lastLineMat = new THREE.LineDashedMaterial({
+    color: meta.lastUp ? GREEN : RED,
+    dashSize: 0.42,
+    gapSize: 0.3,
+    transparent: true,
+    opacity: 0.75,
+  })
+  const lastLine = new THREE.Line(lastLineGeo, lastLineMat)
+  lastLine.computeLineDistances()
+  labelsGroup.add(lastLine)
+
+  const priceTag = makeSprite(
+    300,
+    96,
+    1.35,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      ctx.save()
+      ctx.shadowColor = lastColor
+      ctx.shadowBlur = 20
+      ctx.fillStyle = lastColor
+      roundRect(ctx, 6, 8, w - 12, h - 16, 20)
+      ctx.fill()
+      ctx.restore()
+      ctx.font = '700 46px "JetBrains Mono", monospace'
+      ctx.fillStyle = '#04170f'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(meta.lastPrice.toFixed(4), w / 2, h / 2 + 2)
+    },
+    { anchor: 'left', depthTest: false, renderOrder: 20 }
+  )
+  priceTag.position.set(axisX - 0.2, meta.lastY, 0.8)
+  labelsGroup.add(priceTag)
+
+  const maLabel = makeSprite(
+    240,
+    64,
+    0.78,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      ctx.font = '600 40px "JetBrains Mono", monospace'
+      ctx.fillStyle = '#b8b0ff'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('MA 8', 10, h / 2 + 2)
+    },
+    { anchor: 'left', opacity: 0.95, renderOrder: 8 }
+  )
+  maLabel.position.set(axisX, meta.maLastY, 0.5)
+  labelsGroup.add(maLabel)
+
+  const volLabel = makeSprite(
+    240,
+    64,
+    0.78,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h)
+      ctx.font = '600 38px "JetBrains Mono", monospace'
+      ctx.fillStyle = '#7d8aa8'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('VOL', 8, h / 2 + 2)
+    },
+    { anchor: 'left', opacity: 0.85, renderOrder: 8 }
+  )
+  volLabel.position.set(-half, FLOOR_Y + 3.4, 2.4)
+  labelsGroup.add(volLabel)
+
+  const makeTradePill = (text, color, glowRGB, arrow) =>
+    makeSprite(
+      380,
+      100,
+      1.45,
+      (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h)
+        ctx.fillStyle = `rgba(${glowRGB}, 0.16)`
+        ctx.strokeStyle = color
+        ctx.lineWidth = 4
+        roundRect(ctx, 8, 10, w - 16, h - 20, 26)
+        ctx.fill()
+        ctx.stroke()
+        ctx.font = '700 44px "JetBrains Mono", monospace'
+        ctx.fillStyle = color
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(`${arrow} ${text}`, w / 2, h / 2 + 2)
+      },
+      { opacity: 0.95, renderOrder: 12 }
+    )
+
+  const buyCandle = meta.candles[meta.buyIdx]
+  const buyX = (meta.buyIdx - (meta.count - 1) / 2) * meta.spacing
+  const buyPill = makeTradePill('BUY 0.10', '#35e0a1', '14,203,129', '▲')
+  buyPill.position.set(buyX, meta.mapY(buyCandle.low) - 1.6, 0.55)
+  labelsGroup.add(buyPill)
+
+  const sellCandle = meta.candles[meta.sellIdx]
+  const sellX = (meta.sellIdx - (meta.count - 1) / 2) * meta.spacing
+  const sellPill = makeTradePill('SELL 0.10', '#ff6b7d', '246,70,93', '▼')
+  sellPill.position.set(sellX, meta.mapY(sellCandle.high) + 1.6, 0.55)
+  labelsGroup.add(sellPill)
+
+  chart.add(labelsGroup)
+
+  headerSprite = makeSprite(1280, 400, 9.2, drawPairHeader(meta), {
+    anchor: 'left',
+    opacity: 1,
+    renderOrder: 15,
+  })
+  headerSprite.position.set(-27, 21, 8)
+  scene.add(headerSprite)
 }
 
 const getCameraDistance = () => {
@@ -257,8 +690,16 @@ const init = () => {
   accentLight.position.set(0, 18, 26)
   scene.add(accentLight)
 
-  chart = buildChart()
+  chartMeta = buildChart()
+  chart = chartMeta.group
   scene.add(chart)
+  buildLabels()
+
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      if (!disposed) buildLabels()
+    })
+  }
 
   const dustGeo = new THREE.BufferGeometry()
   const dustCount = 420
@@ -324,17 +765,14 @@ const init = () => {
 }
 
 const cleanup = () => {
+  disposed = true
   cancelAnimationFrame(rafId)
   if (onResizeHandler) window.removeEventListener('resize', onResizeHandler)
   if (onPointerMove) window.removeEventListener('pointermove', onPointerMove)
   if (onPointerLeave) window.removeEventListener('pointerleave', onPointerLeave)
-  scene?.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose()
-    if (obj.material) {
-      if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose())
-      else obj.material.dispose()
-    }
-  })
+  if (labelsGroup) disposeObject(labelsGroup)
+  if (headerSprite) disposeObject(headerSprite)
+  if (scene) disposeObject(scene)
   composer?.dispose()
   renderer?.dispose()
   renderer?.domElement?.remove()
