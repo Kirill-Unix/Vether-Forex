@@ -110,6 +110,85 @@
           </div>
 
           <div class="glass-card p-6">
+            <h3 class="mb-4 text-lg font-semibold">{{ t('stats.distribution') }}</h3>
+            <div class="flex flex-col items-center">
+              <div class="relative h-44 w-44">
+                <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                  <circle cx="60" cy="60" :r="donut.r" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="13" />
+                  <circle
+                    v-for="(seg, index) in donut.segments"
+                    :key="index"
+                    cx="60"
+                    cy="60"
+                    :r="donut.r"
+                    fill="none"
+                    :stroke="seg.color"
+                    stroke-width="13"
+                    :stroke-dasharray="seg.dasharray"
+                    :stroke-dashoffset="seg.dashoffset"
+                  />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-2xl font-bold">{{ detailed.winRate }}%</span>
+                  <span class="text-[10px] uppercase tracking-wider text-vether-text-secondary">{{ t('stats.winRate') }}</span>
+                </div>
+              </div>
+              <div class="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs">
+                <span class="flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-vether-success"></span>
+                  {{ t('stats.winningTrades') }}: {{ detailed.winningTrades }}
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-vether-danger"></span>
+                  {{ t('stats.losingTrades') }}: {{ detailed.losingTrades }}
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-vether-warning"></span>
+                  {{ t('stats.breakevenTrades') }}: {{ detailed.breakevenTrades }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="glass-card p-6 lg:col-span-2">
+            <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byPair') }}</h3>
+            <div v-if="detailed.byPair.length" class="space-y-4">
+              <div
+                v-for="row in detailed.byPair"
+                :key="row.pair"
+                class="grid grid-cols-[5rem_1fr_5.5rem] items-center gap-3"
+              >
+                <div class="min-w-0">
+                  <p class="truncate font-mono text-xs font-semibold">{{ row.pair }}</p>
+                  <p class="text-[10px] text-vether-text-secondary">{{ row.total }} · {{ row.winRate }}%</p>
+                </div>
+                <div class="relative h-7 overflow-hidden rounded-lg bg-vether-surface/60">
+                  <div class="absolute inset-y-0 left-1/2 w-px bg-vether-border"></div>
+                  <div
+                    v-if="row.profit > 0"
+                    class="absolute bottom-1 left-1/2 top-1 rounded-r-md bg-gradient-to-r from-vether-success/50 to-vether-success"
+                    :style="{ width: `${pairBarWidth(row)}%` }"
+                  ></div>
+                  <div
+                    v-else-if="row.profit < 0"
+                    class="absolute bottom-1 right-1/2 top-1 rounded-l-md bg-gradient-to-l from-vether-danger/50 to-vether-danger"
+                    :style="{ width: `${pairBarWidth(row)}%` }"
+                  ></div>
+                </div>
+                <span
+                  class="text-right font-mono text-xs font-semibold"
+                  :class="row.profit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+                >
+                  {{ formatMoney(row.profit, true) }}
+                </span>
+              </div>
+            </div>
+            <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
+          </div>
+
+          <div class="glass-card p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.byDirection') }}</h3>
             <div class="space-y-6">
               <div v-for="dir in directions" :key="dir.key">
@@ -138,7 +217,43 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="glass-card p-6 lg:col-span-2">
+            <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byMonth') }}</h3>
+            <div v-if="detailed.byMonth.length">
+              <div class="relative flex h-52 items-stretch gap-6 px-2">
+                <div class="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-vether-border/70"></div>
+                <div v-for="month in detailed.byMonth" :key="month.month" class="relative flex-1">
+                  <div
+                    v-if="month.profit >= 0"
+                    class="absolute bottom-1/2 left-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-t-lg bg-gradient-to-t from-vether-success/30 to-vether-success"
+                    :style="{ height: `${monthBarHeight(month.profit)}%` }"
+                  >
+                    <span class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold text-vether-success">
+                      {{ formatMoney(month.profit, true) }}
+                    </span>
+                  </div>
+                  <div
+                    v-else
+                    class="absolute left-1/2 top-1/2 w-12 max-w-[70%] -translate-x-1/2 rounded-b-lg bg-gradient-to-b from-vether-danger/30 to-vether-danger"
+                    :style="{ height: `${monthBarHeight(month.profit)}%` }"
+                  >
+                    <span class="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-semibold text-vether-danger">
+                      {{ formatMoney(month.profit, true) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 flex gap-6 px-2">
+                <div v-for="month in detailed.byMonth" :key="month.month" class="flex-1 text-center">
+                  <p class="text-xs font-medium">{{ formatMonth(month.month) }}</p>
+                  <p class="mt-0.5 text-[10px] text-vether-text-secondary">{{ month.trades }} · {{ month.winRate }}%</p>
+                </div>
+              </div>
+            </div>
+            <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
+          </div>
+
           <div class="glass-card p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.keyMetrics') }}</h3>
             <dl class="space-y-3 text-sm">
@@ -166,95 +281,50 @@
               </div>
             </dl>
           </div>
-
-          <div class="glass-card p-6">
-            <h3 class="mb-4 text-lg font-semibold">{{ t('stats.bestTrade') }} / {{ t('stats.worstTrade') }}</h3>
-            <div class="space-y-4">
-              <div v-if="detailed.bestTrade" class="rounded-xl border border-vether-success/25 bg-vether-success/10 p-3">
-                <div class="flex items-center justify-between">
-                  <span class="font-semibold">{{ detailed.bestTrade.pair }}</span>
-                  <span class="font-mono font-semibold text-vether-success">
-                    {{ formatMoney(detailed.bestTrade.profitLoss, true) }}
-                  </span>
-                </div>
-                <p class="mt-1 text-xs text-vether-text-secondary">{{ detailed.bestTrade.direction }}</p>
-              </div>
-              <div v-if="detailed.worstTrade" class="rounded-xl border border-vether-danger/25 bg-vether-danger/10 p-3">
-                <div class="flex items-center justify-between">
-                  <span class="font-semibold">{{ detailed.worstTrade.pair }}</span>
-                  <span class="font-mono font-semibold text-vether-danger">
-                    {{ formatMoney(detailed.worstTrade.profitLoss, true) }}
-                  </span>
-                </div>
-                <p class="mt-1 text-xs text-vether-text-secondary">{{ detailed.worstTrade.direction }}</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="glass-card p-6">
-            <h3 class="mb-4 text-lg font-semibold">{{ t('stats.byMonth') }}</h3>
-            <div v-if="detailed.byMonth.length" class="space-y-3">
-              <div
-                v-for="month in detailed.byMonth"
-                :key="month.month"
-                class="flex items-center justify-between rounded-xl bg-vether-surface/50 px-3 py-2.5 text-sm"
-              >
-                <div>
-                  <p class="font-medium">{{ formatMonth(month.month) }}</p>
-                  <p class="text-xs text-vether-text-secondary">{{ month.trades }} {{ t('stats.trades').toLowerCase() }} · {{ month.winRate }}%</p>
-                </div>
-                <span
-                  class="font-mono font-semibold"
-                  :class="month.profit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
-                >
-                  {{ formatMoney(month.profit, true) }}
-                </span>
-              </div>
-            </div>
-            <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
-          </div>
         </div>
 
-        <div class="glass-card p-6">
-          <h3 class="mb-4 text-lg font-semibold">{{ t('stats.byPair') }}</h3>
-          <div v-if="detailed.byPair.length" class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-vether-border text-left text-xs uppercase tracking-wider text-vether-text-secondary">
-                  <th class="pb-3 pr-4 font-semibold">{{ t('stats.pair') }}</th>
-                  <th class="pb-3 pr-4 font-semibold">{{ t('stats.trades') }}</th>
-                  <th class="pb-3 pr-4 font-semibold">{{ t('stats.winRate') }}</th>
-                  <th class="pb-3 text-right font-semibold">{{ t('stats.profit') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-vether-border/60">
-                <tr v-for="row in detailed.byPair" :key="row.pair">
-                  <td class="py-3 pr-4 font-semibold">{{ row.pair }}</td>
-                  <td class="py-3 pr-4 text-vether-text-secondary">
-                    {{ row.total }} <span class="text-xs">({{ row.wins }}W / {{ row.losses }}L)</span>
-                  </td>
-                  <td class="py-3 pr-4">
-                    <div class="flex items-center gap-3">
-                      <div class="h-1.5 w-24 overflow-hidden rounded-full bg-vether-surface">
-                        <div
-                          class="h-full rounded-full bg-gradient-to-r from-vether-primary to-vether-primary-light"
-                          :style="{ width: `${row.winRate}%` }"
-                        ></div>
-                      </div>
-                      <span class="font-mono text-xs">{{ row.winRate }}%</span>
-                    </div>
-                  </td>
-                  <td
-                    class="py-3 text-right font-mono font-semibold"
-                    :class="row.profit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
-                  >
-                    {{ formatMoney(row.profit, true) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="glass-card p-5">
+            <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.bestTrade') }}</p>
+            <div v-if="detailed.bestTrade" class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-success/15 text-vether-success">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                </span>
+                <div>
+                  <p class="font-semibold">{{ detailed.bestTrade.pair }}</p>
+                  <p class="text-xs text-vether-text-secondary">{{ detailed.bestTrade.direction }}</p>
+                </div>
+              </div>
+              <span class="font-mono text-lg font-bold text-vether-success">
+                {{ formatMoney(detailed.bestTrade.profitLoss, true) }}
+              </span>
+            </div>
+            <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noClosedTrades') }}</p>
           </div>
-          <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noData') }}</p>
+
+          <div class="glass-card p-5">
+            <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.worstTrade') }}</p>
+            <div v-if="detailed.worstTrade" class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-danger/15 text-vether-danger">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6" />
+                  </svg>
+                </span>
+                <div>
+                  <p class="font-semibold">{{ detailed.worstTrade.pair }}</p>
+                  <p class="text-xs text-vether-text-secondary">{{ detailed.worstTrade.direction }}</p>
+                </div>
+              </div>
+              <span class="font-mono text-lg font-bold text-vether-danger">
+                {{ formatMoney(detailed.worstTrade.profitLoss, true) }}
+              </span>
+            </div>
+            <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noClosedTrades') }}</p>
+          </div>
         </div>
       </template>
     </div>
@@ -310,6 +380,49 @@ const directions = computed(() => [
   { key: 'long', labelKey: 'stats.long', ...detailed.value.long },
   { key: 'short', labelKey: 'stats.short', ...detailed.value.short },
 ])
+
+const donut = computed(() => {
+  const wins = detailed.value.winningTrades
+  const losses = detailed.value.losingTrades
+  const breakeven = detailed.value.breakevenTrades
+  const total = wins + losses + breakeven
+  const r = 48
+  const circumference = 2 * Math.PI * r
+  let offset = 0
+  const segments = []
+  const add = (value, color) => {
+    if (!total || value <= 0) return
+    const length = (value / total) * circumference
+    segments.push({
+      color,
+      dasharray: `${length} ${circumference - length}`,
+      dashoffset: -offset,
+    })
+    offset += length
+  }
+  add(wins, '#0ecb81')
+  add(losses, '#f6465d')
+  add(breakeven, '#f0b90b')
+  return { r, segments }
+})
+
+const byPairMax = computed(() =>
+  Math.max(1, ...detailed.value.byPair.map((row) => Math.abs(row.profit)))
+)
+
+const byMonthMax = computed(() =>
+  Math.max(1, ...detailed.value.byMonth.map((row) => Math.abs(row.profit)))
+)
+
+const pairBarWidth = (row) => {
+  if (!row.profit) return 0
+  return Math.max((Math.abs(row.profit) / byPairMax.value) * 50, 1.5)
+}
+
+const monthBarHeight = (value) => {
+  if (!value) return 0
+  return Math.max((Math.abs(value) / byMonthMax.value) * 40, 2)
+}
 
 const equityChart = computed(() => {
   const curve = detailed.value.equityCurve
