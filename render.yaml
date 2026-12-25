@@ -7,18 +7,10 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: vether-forex-db
-          property: connectionString
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: ALGORITHM
         value: HS256
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "1440"
-
-databases:
-  - name: vether-forex-db
-    plan: free
-    databaseName: vether_forex
-    user: vether
