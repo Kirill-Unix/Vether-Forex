@@ -17,6 +17,23 @@ docker-compose up -d
 | Backend (FastAPI) | http://localhost:8000 |
 | Swagger API docs | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5433` (user `vether`, db `vether_forex`) |
+| Redis (Celery broker) | `localhost:6379` |
+
+Контейнеры: `vether_postgres`, `vether_redis`, `vether_backend`, `vether_worker` (Celery), `vether_frontend`.
+
+### ✉️ Настройка отправки кода сброса пароля (Gmail)
+
+1. Включи **2-Step Verification** в Google-аккаунте
+2. Google Account → Security → **App passwords** → создай пароль для «Mail» (16 символов)
+3. В корне проекта создай `.env` (по шаблону `.env.example`):
+
+```env
+SMTP_USER=твой@gmail.com
+SMTP_PASSWORD=16-символьный_пароль_приложения
+SMTP_FROM=Vether Forex <твой@gmail.com>
+```
+
+Затем `docker-compose up -d`. Письмо со стильным HTML-шаблоном отправляет Celery-воркер через Gmail SMTP. Если SMTP не настроен, код сброса пишется в лог воркера (`docker-compose logs worker`) — удобно для локальной проверки.
 
 Открой http://localhost:5173 → зарегистрируйся → готово.
 
@@ -45,6 +62,8 @@ docker-compose logs -f       # логи
 - **Схема:** один контейнер на каждый сервис раздаёт и собранный Vue, и `/api/*`
 - **Health check:** `/health`
 - **Переменные окружения Render:** `DATABASE_URL` (своя база Neon, задаётся вручную), `SECRET_KEY` (генерируется), `ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES=1440`
+- **Почта (Render):** добавить `SMTP_USER`, `SMTP_PASSWORD` (App Password Gmail), `SMTP_FROM` в Environment каждого сервиса
+- **Фоновые задачи (Render):** добавить бесплатный Render Key Value (Redis) → `REDIS_URL` и `RUN_CELERY_WORKER=1` (воркер стартует внутри контейнера перед Uvicorn); без `REDIS_URL` Celery выполняет задачу сразу в процессе (eager)
 - **Локальная разработка:** ветка `dev`; стабильные изменения — `dev → stage → main`
 
 ### Почему Neon, а не Render Postgres
@@ -81,11 +100,15 @@ git push origin dev        # → авто-деплой на dev-среду
 VetherForex/
 ├── backend/                  # FastAPI + SQLAlchemy
 │   ├── app/
-│   │   ├── models/           # users, trades, trading_systems, skills, notes
-│   │   ├── schemas/          # Pydantic-схемы (Update — с Optional полями)
+│   │   ├── models/           # users, trades, trading_systems, skills, notes, password_reset_codes
+│   │   ├── schemas/          # Pydantic-схемы
 │   │   ├── routes/           # auth, trades, trading_systems, skills, notes
+│   │   ├── tasks/email.py    # Celery-таска отправки письма (Gmail SMTP)
+│   │   ├── templates/        # HTML-шаблон письма password_reset.html
+│   │   ├── celery_app.py     # конфиг Celery
 │   │   ├── utils/auth.py     # JWT + bcrypt
 │   │   └── main.py           # роуты, CORS, раздача статики SPA
+│   ├── entrypoint.sh         # uvicorn (+ опционально celery worker в проде)
 │   └── requirements.txt
 ├── frontend/                 # Vue 3 + Pinia + Router + Three.js + Tailwind
 │   ├── src/
@@ -97,7 +120,8 @@ VetherForex/
 │   └── package.json
 ├── .github/workflows/ci-cd.yml
 ├── Dockerfile                # production: сборка frontend → Python-образ
-├── docker-compose.yml        # локальная разработка
+├── docker-compose.yml        # локальная разработка (postgres, redis, worker, backend, frontend)
+├── .env.example              # шаблон переменных окружения
 ├── render.yaml               # Render Blueprint
 ├── design-snapshots/         # история версий 3D-дизайна
 └── QUICKSTART.md
@@ -106,6 +130,8 @@ VetherForex/
 ## 🎨 Возможности
 
 - **Auth** — регистрация/логин, JWT + bcrypt
+- **Сброс пароля** — «Забыли пароль?» на странице входа: письмо с 6-значным кодом (живёт 15 минут, 5 попыток, одноразовый) → ввод кода и нового пароля
+- **Celery + Redis + Gmail SMTP** — фоновая отправка писем через шаблон `templates/password_reset.html`
 - **Dashboard** — последние сделки, быстрые действия, ссылка на статистику
 - **Statistics** — детальная статистика:
   - пресеты периода (`Всё время`, `Этот месяц`, `Прошлый месяц`, `30 дней`, `7 дней`), выбор месяца и произвольный диапазон `С / По`

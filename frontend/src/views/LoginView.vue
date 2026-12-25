@@ -147,6 +147,15 @@
                     autocomplete="current-password"
                     class="input-field font-mono text-sm"
                   />
+                  <div v-if="mode === 'login'" class="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      class="text-xs font-medium text-vether-primary-light hover:underline"
+                      @click="openReset"
+                    >
+                      {{ t('reset.forgotLink') }}
+                    </button>
+                  </div>
                 </div>
 
                 <div
@@ -211,6 +220,150 @@
         </div>
       </div>
     </div>
+
+    <!-- Password reset modal -->
+    <div
+      v-if="resetOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="closeReset"
+    >
+      <div class="glass-card relative w-full max-w-md p-5 sm:p-7">
+        <button
+          type="button"
+          class="absolute right-3 top-3 rounded-lg p-2 text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text"
+          :aria-label="t('reset.backToLogin')"
+          @click="closeReset"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <template v-if="resetStep === 'request'">
+          <h3 class="text-xl font-bold">{{ t('reset.title') }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-vether-text-secondary">{{ t('reset.requestSubtitle') }}</p>
+
+          <form class="mt-5 space-y-4" @submit.prevent="submitResetRequest">
+            <div>
+              <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('reset.emailLabel') }}</label>
+              <input
+                v-model="resetForm.email"
+                type="email"
+                required
+                autocomplete="email"
+                class="input-field font-mono text-sm"
+              />
+            </div>
+
+            <div
+              v-if="resetError"
+              class="flex items-start gap-2 rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
+            >
+              <span>{{ resetError }}</span>
+            </div>
+
+            <button type="submit" :disabled="resetLoading" class="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-60">
+              {{ resetLoading ? t('login.loading') : t('reset.sendCode') }}
+            </button>
+
+            <button type="button" class="mx-auto block text-xs text-vether-text-secondary hover:text-vether-text" @click="closeReset">
+              {{ t('reset.backToLogin') }}
+            </button>
+          </form>
+        </template>
+
+        <template v-else-if="resetStep === 'confirm'">
+          <h3 class="text-xl font-bold">{{ t('reset.title') }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-vether-text-secondary">
+            {{ t('reset.codeSent') }} <span class="font-mono text-vether-text">{{ resetForm.email }}</span>
+          </p>
+
+          <form class="mt-5 space-y-4" @submit.prevent="submitResetConfirm">
+            <div>
+              <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('reset.codeLabel') }}</label>
+              <input
+                v-model="resetForm.code"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                required
+                autocomplete="one-time-code"
+                class="input-field text-center font-mono text-2xl tracking-[0.45em]"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('reset.newPassword') }}</label>
+              <input
+                v-model="resetForm.password"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                class="input-field font-mono text-sm"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-vether-text-secondary">{{ t('reset.confirmPassword') }}</label>
+              <input
+                v-model="resetForm.confirm"
+                type="password"
+                required
+                minlength="6"
+                autocomplete="new-password"
+                class="input-field font-mono text-sm"
+              />
+            </div>
+
+            <div
+              v-if="resetError"
+              class="flex items-start gap-2 rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
+            >
+              <span>{{ resetError }}</span>
+            </div>
+
+            <button type="submit" :disabled="resetLoading" class="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-60">
+              {{ resetLoading ? t('login.loading') : t('reset.resetSubmit') }}
+            </button>
+
+            <div class="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                class="text-vether-text-secondary hover:text-vether-text"
+                @click="resetStep = 'request'; resetError = ''"
+              >
+                {{ t('reset.back') }}
+              </button>
+              <button
+                type="button"
+                class="font-medium text-vether-primary-light hover:underline disabled:opacity-50"
+                :disabled="resetLoading"
+                @click="resendResetCode"
+              >
+                {{ t('reset.resendCode') }}
+              </button>
+            </div>
+          </form>
+        </template>
+
+        <template v-else>
+          <div class="flex flex-col items-center py-3 text-center">
+            <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-vether-success/20 text-vether-success">
+              <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold">{{ t('reset.successTitle') }}</h3>
+            <p class="mt-2 text-sm text-vether-text-secondary">{{ t('reset.successText') }}</p>
+            <button type="button" class="btn-primary mt-6 w-full py-3" @click="finishReset">
+              {{ t('reset.toLogin') }}
+            </button>
+          </div>
+        </template>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -218,6 +371,7 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import api from '../api'
 import { useI18n } from '../i18n'
 import TradingScene3D from '../components/three/TradingScene3D.vue'
 import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
@@ -234,6 +388,102 @@ const form = reactive({
   username: '',
   password: ''
 })
+
+const resetOpen = ref(false)
+const resetStep = ref('request')
+const resetError = ref('')
+const resetLoading = ref(false)
+const resetForm = reactive({
+  email: '',
+  code: '',
+  password: '',
+  confirm: ''
+})
+
+const resetErrorText = (err) => {
+  const detail = err.response?.data?.detail
+  if (Array.isArray(detail)) return detail.map((d) => d.msg).join(', ')
+  return detail || t('reset.error')
+}
+
+const openReset = () => {
+  resetOpen.value = true
+  resetStep.value = 'request'
+  resetError.value = ''
+  resetLoading.value = false
+  resetForm.email = form.email || ''
+  resetForm.code = ''
+  resetForm.password = ''
+  resetForm.confirm = ''
+}
+
+const closeReset = () => {
+  resetOpen.value = false
+  resetError.value = ''
+  resetLoading.value = false
+}
+
+const finishReset = () => {
+  closeReset()
+  mode.value = 'login'
+  form.password = ''
+}
+
+const submitResetRequest = async () => {
+  resetError.value = ''
+  resetLoading.value = true
+  try {
+    await api.post('/auth/forgot-password', { email: resetForm.email })
+    resetStep.value = 'confirm'
+  } catch (err) {
+    resetError.value = resetErrorText(err)
+  } finally {
+    resetLoading.value = false
+  }
+}
+
+const resendResetCode = async () => {
+  resetError.value = ''
+  resetLoading.value = true
+  try {
+    await api.post('/auth/forgot-password', { email: resetForm.email })
+  } catch (err) {
+    resetError.value = resetErrorText(err)
+  } finally {
+    resetLoading.value = false
+  }
+}
+
+const submitResetConfirm = async () => {
+  resetError.value = ''
+  const code = resetForm.code.trim()
+  if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+    resetError.value = t('reset.codeInvalid')
+    return
+  }
+  if (resetForm.password.length < 6) {
+    resetError.value = t('reset.passwordShort')
+    return
+  }
+  if (resetForm.password !== resetForm.confirm) {
+    resetError.value = t('reset.passwordMismatch')
+    return
+  }
+
+  resetLoading.value = true
+  try {
+    await api.post('/auth/reset-password', {
+      email: resetForm.email,
+      code,
+      new_password: resetForm.password
+    })
+    resetStep.value = 'done'
+  } catch (err) {
+    resetError.value = resetErrorText(err)
+  } finally {
+    resetLoading.value = false
+  }
+}
 
 const stats = [
   { key: 'login.statWinRate', value: '64.8%', positive: true },
