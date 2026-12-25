@@ -143,12 +143,14 @@ import { useI18n } from '../i18n'
 
 const { t, locale } = useI18n()
 
-const stats = ref({
+const defaultStats = {
   totalTrades: 0,
   winRate: 0,
   totalProfit: 0,
   avgRR: '0:0'
-})
+}
+
+const stats = ref({ ...defaultStats })
 
 const recentTrades = ref([])
 
@@ -170,8 +172,15 @@ const formatMoney = (value, signed = false) => {
 const fetchStats = async () => {
   try {
     const response = await api.get('/trades/stats/summary')
-    stats.value = response.data
+    const raw = response.data || {}
+    stats.value = {
+      totalTrades: raw.totalTrades ?? raw.total_trades ?? defaultStats.totalTrades,
+      winRate: raw.winRate ?? raw.win_rate ?? defaultStats.winRate,
+      totalProfit: raw.totalProfit ?? raw.total_profit ?? defaultStats.totalProfit,
+      avgRR: raw.avgRR ?? (raw.avg_rr ? `1:${Number(raw.avg_rr).toFixed(2)}` : defaultStats.avgRR)
+    }
   } catch (error) {
+    stats.value = { ...defaultStats }
     console.error('Failed to fetch stats:', error)
   }
 }

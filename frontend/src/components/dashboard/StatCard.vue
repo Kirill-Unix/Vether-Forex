@@ -15,7 +15,7 @@
         </div>
         <div>
           <p class="text-sm text-vether-text-secondary">{{ title }}</p>
-          <p class="text-2xl font-bold mt-1">{{ value }}</p>
+          <p class="text-2xl font-bold mt-1">{{ displayValue }}</p>
         </div>
       </div>
     </div>
@@ -33,6 +33,11 @@ const props = defineProps({
     type: String,
     default: 'primary'
   }
+})
+
+const displayValue = computed(() => {
+  if (props.value === undefined || props.value === null || props.value === '') return 0
+  return props.value
 })
 
 const colorClasses = {
