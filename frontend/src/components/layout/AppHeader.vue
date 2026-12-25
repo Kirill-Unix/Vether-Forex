@@ -32,6 +32,7 @@ const currentDate = ref('')
 
 const pageKeys = {
   '/': 'pages.dashboard',
+  '/statistics': 'pages.statistics',
   '/trading-system': 'pages.tradingSystem',
   '/journal': 'pages.journal',
   '/skills': 'pages.skills',

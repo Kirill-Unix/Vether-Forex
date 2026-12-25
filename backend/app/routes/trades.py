@@ -49,27 +49,19 @@ def derive_trade_fields(trade: Trade, explicit_fields: set):
         trade.status = "closed"
 
 
-@router.get("/stats/summary")
-async def get_trade_statistics(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    trades = db.query(Trade).filter(
-        Trade.user_id == current_user.id,
-        Trade.status == "closed"
-    ).all()
+def resolve_outcome(trade: Trade):
+    if trade.outcome:
+        return trade.outcome
+    if trade.profit_loss is None:
+        return None
+    if trade.profit_loss > 0:
+        return "win"
+    if trade.profit_loss < 0:
+        return "loss"
+    return "breakeven"
 
-    def resolve_outcome(trade: Trade):
-        if trade.outcome:
-            return trade.outcome
-        if trade.profit_loss is None:
-            return None
-        if trade.profit_loss > 0:
-            return "win"
-        if trade.profit_loss < 0:
-            return "loss"
-        return "breakeven"
 
+def build_summary(trades: List[Trade]):
     outcomes = [resolve_outcome(t) for t in trades]
     total_trades = len(trades)
     winning_trades = sum(1 for o in outcomes if o == "win")
@@ -90,6 +82,146 @@ async def get_trade_statistics(
         "totalProfit": round(total_profit, 2),
         "avgProfit": round(avg_profit, 2),
         "avgRR": f"1:{avg_rr:.2f}" if rr_values else "0:0",
+    }
+
+
+def direction_stats(trades: List[Trade], direction: str):
+    filtered = [t for t in trades if (t.direction or "").upper() == direction]
+    outcomes = [resolve_outcome(t) for t in filtered]
+    total = len(filtered)
+    wins = sum(1 for o in outcomes if o == "win")
+    losses = sum(1 for o in outcomes if o == "loss")
+    profit = sum(t.profit_loss or 0 for t in filtered)
+    return {
+        "total": total,
+        "wins": wins,
+        "losses": losses,
+        "winRate": round(wins / total * 100, 2) if total > 0 else 0,
+        "profit": round(profit, 2),
+    }
+
+
+def trade_brief(trade: Trade):
+    if trade is None:
+        return None
+    return {
+        "id": trade.id,
+        "pair": trade.pair,
+        "direction": trade.direction,
+        "outcome": resolve_outcome(trade),
+        "profitLoss": round(trade.profit_loss or 0, 2),
+    }
+
+
+@router.get("/stats/summary")
+async def get_trade_statistics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    trades = db.query(Trade).filter(
+        Trade.user_id == current_user.id,
+        Trade.status == "closed"
+    ).all()
+    return build_summary(trades)
+
+
+@router.get("/stats/detailed")
+async def get_detailed_statistics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    all_trades = db.query(Trade).filter(Trade.user_id == current_user.id).all()
+    closed = [t for t in all_trades if t.status == "closed"]
+
+    summary = build_summary(closed)
+    outcomes = [resolve_outcome(t) for t in closed]
+
+    breakeven = sum(1 for o in outcomes if o == "breakeven")
+    open_count = sum(1 for t in all_trades if t.status == "open")
+    cancelled_count = sum(1 for t in all_trades if t.status == "cancelled")
+
+    profits = [t.profit_loss or 0 for t in closed]
+    gross_profit = sum(p for p in profits if p > 0)
+    gross_loss = abs(sum(p for p in profits if p < 0))
+    win_profits = [p for p in profits if p > 0]
+    loss_profits = [p for p in profits if p < 0]
+
+    avg_win = sum(win_profits) / len(win_profits) if win_profits else 0
+    avg_loss = sum(loss_profits) / len(loss_profits) if loss_profits else 0
+    profit_factor = round(gross_profit / gross_loss, 2) if gross_loss > 0 else None
+
+    best_trade = max(closed, key=lambda t: t.profit_loss or 0) if closed else None
+    worst_trade = min(closed, key=lambda t: t.profit_loss or 0) if closed else None
+
+    pairs = {}
+    for t in closed:
+        key = t.pair
+        entry = pairs.setdefault(key, {"pair": key, "total": 0, "wins": 0, "losses": 0, "profit": 0.0})
+        entry["total"] += 1
+        outcome = resolve_outcome(t)
+        if outcome == "win":
+            entry["wins"] += 1
+        elif outcome == "loss":
+            entry["losses"] += 1
+        entry["profit"] += t.profit_loss or 0
+
+    by_pair = []
+    for entry in pairs.values():
+        entry["winRate"] = round(entry["wins"] / entry["total"] * 100, 2) if entry["total"] > 0 else 0
+        entry["profit"] = round(entry["profit"], 2)
+        by_pair.append(entry)
+    by_pair.sort(key=lambda x: x["profit"], reverse=True)
+
+    def trade_moment(trade: Trade):
+        return trade.exit_date or trade.entry_date or trade.created_at
+
+    chronological = sorted(closed, key=trade_moment)
+    equity_curve = []
+    cumulative = 0.0
+    for t in chronological:
+        cumulative += t.profit_loss or 0
+        moment = trade_moment(t)
+        equity_curve.append({
+            "date": moment.date().isoformat() if moment else None,
+            "value": round(cumulative, 2),
+        })
+
+    months = {}
+    for t in chronological:
+        moment = trade_moment(t)
+        if moment is None:
+            continue
+        key = moment.strftime("%Y-%m")
+        entry = months.setdefault(key, {"month": key, "trades": 0, "wins": 0, "profit": 0.0})
+        entry["trades"] += 1
+        if resolve_outcome(t) == "win":
+            entry["wins"] += 1
+        entry["profit"] += t.profit_loss or 0
+
+    by_month = []
+    for entry in months.values():
+        entry["winRate"] = round(entry["wins"] / entry["trades"] * 100, 2) if entry["trades"] > 0 else 0
+        entry["profit"] = round(entry["profit"], 2)
+        by_month.append(entry)
+    by_month.sort(key=lambda x: x["month"])
+
+    return {
+        **summary,
+        "breakevenTrades": breakeven,
+        "openTrades": open_count,
+        "cancelledTrades": cancelled_count,
+        "bestTrade": trade_brief(best_trade),
+        "worstTrade": trade_brief(worst_trade),
+        "avgWin": round(avg_win, 2),
+        "avgLoss": round(avg_loss, 2),
+        "profitFactor": profit_factor,
+        "grossProfit": round(gross_profit, 2),
+        "grossLoss": round(gross_loss, 2),
+        "long": direction_stats(closed, "LONG"),
+        "short": direction_stats(closed, "SHORT"),
+        "byPair": by_pair,
+        "equityCurve": equity_curve,
+        "byMonth": by_month,
     }
 
 

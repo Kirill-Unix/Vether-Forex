@@ -22,6 +22,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/statistics',
+    name: 'Statistics',
+    component: () => import('../views/StatisticsView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/trading-system',
     name: 'TradingSystem',
     component: () => import('../views/TradingSystemView.vue'),

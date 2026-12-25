@@ -1,37 +1,32 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          :title="t('dashboard.totalTrades')"
-          :value="stats.totalTrades"
-          icon="chart"
-          color="primary"
-        />
-        <StatCard
-          :title="t('dashboard.winRate')"
-          :value="`${stats.winRate}%`"
-          icon="trophy"
-          color="success"
-        />
-        <StatCard
-          :title="t('dashboard.totalPnl')"
-          :value="formatMoney(stats.totalProfit)"
-          icon="dollar"
-          :color="stats.totalProfit >= 0 ? 'success' : 'danger'"
-        />
-        <StatCard
-          :title="t('dashboard.avgRr')"
-          :value="stats.avgRR"
-          icon="target"
-          color="warning"
-        />
-      </div>
+      <router-link
+        to="/statistics"
+        class="glass-card-hover group flex items-center justify-between p-5"
+      >
+        <div class="flex items-center gap-4">
+          <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-vether-primary/20 text-vether-primary-light">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div>
+            <p class="font-semibold">{{ t('stats.openDetailed') }}</p>
+            <p class="text-sm text-vether-text-secondary">{{ t('stats.openDetailedDesc') }}</p>
+          </div>
+        </div>
+        <svg
+          class="w-5 h-5 text-vether-text-secondary transition-all group-hover:translate-x-0.5 group-hover:text-vether-primary-light"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </router-link>
 
-      <!-- Recent Activity -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Recent Trades -->
         <div class="glass-card p-6">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold">{{ t('dashboard.recentTrades') }}</h3>
@@ -78,7 +73,6 @@
           </div>
         </div>
 
-        <!-- Quick Actions -->
         <div class="glass-card p-6">
           <h3 class="text-lg font-semibold mb-4">{{ t('dashboard.quickActions') }}</h3>
 
@@ -137,20 +131,10 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
-import StatCard from '../components/dashboard/StatCard.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 
 const { t, locale } = useI18n()
-
-const defaultStats = {
-  totalTrades: 0,
-  winRate: 0,
-  totalProfit: 0,
-  avgRR: '0:0'
-}
-
-const stats = ref({ ...defaultStats })
 
 const recentTrades = ref([])
 
@@ -169,33 +153,16 @@ const formatMoney = (value, signed = false) => {
   return signed ? `+$${abs}` : `$${abs}`
 }
 
-const fetchStats = async () => {
-  try {
-    const response = await api.get('/trades/stats/summary')
-    const raw = response.data || {}
-    stats.value = {
-      totalTrades: raw.totalTrades ?? raw.total_trades ?? defaultStats.totalTrades,
-      winRate: raw.winRate ?? raw.win_rate ?? defaultStats.winRate,
-      totalProfit: raw.totalProfit ?? raw.total_profit ?? defaultStats.totalProfit,
-      avgRR: raw.avgRR ?? (raw.avg_rr ? `1:${Number(raw.avg_rr).toFixed(2)}` : defaultStats.avgRR)
-    }
-  } catch (error) {
-    stats.value = { ...defaultStats }
-    console.error('Failed to fetch stats:', error)
-  }
-}
-
 const fetchRecentTrades = async () => {
   try {
     const response = await api.get('/trades?limit=5')
-    recentTrades.value = response.data
+    recentTrades.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch trades:', error)
   }
 }
 
 onMounted(() => {
-  fetchStats()
   fetchRecentTrades()
 })
 </script>
