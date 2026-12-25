@@ -216,17 +216,18 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../i18n'
 import TradingScene3D from '../components/three/TradingScene3D.vue'
 import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { t } = useI18n()
 
-const mode = ref('login')
+const mode = ref(route.query.mode === 'register' ? 'register' : 'login')
 const error = ref('')
 const form = reactive({
   email: '',

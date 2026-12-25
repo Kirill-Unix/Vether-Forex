@@ -2,6 +2,14 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
+    path: '/logout',
+    name: 'Logout',
+    redirect: () => {
+      localStorage.removeItem('token')
+      return { path: '/login', query: { mode: 'register' } }
+    }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('../views/LoginView.vue'),
