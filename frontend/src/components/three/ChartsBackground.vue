@@ -394,12 +394,12 @@ const drawPairHeader = (meta) => (ctx, w, h) => {
   ctx.font = '700 96px "JetBrains Mono", monospace'
   ctx.fillStyle = color
   ctx.fillText(price, 14, 314)
-  ctx.restore()
   const priceW = ctx.measureText(price).width
+  ctx.restore()
 
   ctx.font = '700 50px "JetBrains Mono", monospace'
   ctx.fillStyle = color
-  ctx.fillText(`${up ? '▲' : '▼'} ${up ? '+' : '-'}${changePct}%`, 14 + priceW + 34, 308)
+  ctx.fillText(`${up ? '▲' : '▼'} ${up ? '+' : '-'}${changePct}%`, 14 + priceW + 44, 308)
 
   ctx.font = '500 32px "JetBrains Mono", monospace'
   ctx.fillStyle = '#7c88a6'
