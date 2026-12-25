@@ -120,7 +120,6 @@
                     required
                     autocomplete="email"
                     class="input-field font-mono text-sm"
-                    placeholder="trader@vether.forex"
                   />
                 </div>
 
@@ -132,7 +131,6 @@
                     required
                     autocomplete="username"
                     class="input-field font-mono text-sm"
-                    placeholder="trader_pro"
                   />
                 </div>
 
@@ -144,7 +142,6 @@
                     required
                     autocomplete="current-password"
                     class="input-field font-mono text-sm"
-                    placeholder="••••••••"
                   />
                 </div>
 
