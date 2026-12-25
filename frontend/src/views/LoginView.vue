@@ -355,7 +355,7 @@ const handleSubmit = async () => {
   gap: 2.5rem;
   width: max-content;
   will-change: transform;
-  animation: ticker-scroll 22s linear infinite;
+  animation: ticker-scroll 64s linear infinite;
 }
 
 @keyframes ticker-scroll {
