@@ -1,159 +1,244 @@
 # Vether Forex
 
-Professional trading journal platform with stunning 3D visuals and comprehensive tracking tools.
+Professional Forex trading journal with 3D visuals, detailed statistics and a clean Tech Noir UI.
+
+🌐 **Live demo:** https://vether-forex.onrender.com
 
 ![Vether Forex](https://img.shields.io/badge/Vether-Forex-6c5ce7?style=for-the-badge)
 ![Vue](https://img.shields.io/badge/Vue-3.4-4FC08D?style=flat-square&logo=vue.js)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688?style=flat-square&logo=fastapi)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?style=flat-square&logo=postgresql)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791?style=flat-square&logo=postgresql)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker)
+![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?style=flat-square)
 
 ## ✨ Features
 
-- **🎯 Trading System** — Document your strategy, entry/exit rules, and risk management
-- **📊 Trading Journal** — Track every trade with detailed analytics
-- **🎓 Skills Tracker** — Monitor your trading skills development with progress tracking
-- **📝 Notes** — Capture insights, ideas, and market observations
-- **🎨 Stunning 3D UI** — Beautiful black-purple design with animated Three.js background
-- **📈 Dashboard** — Real-time statistics and performance overview
+- **🔐 Auth** — registration and login with JWT (HTTP bearer token) and bcrypt password hashing
+- **📊 Dashboard** — recent trades, quick actions and link to detailed statistics
+- **📈 Statistics** — dedicated page with flexible period filters:
+  - presets (`All time`, `This month`, `Last month`, `30 days`, `7 days`), month picker and custom `from` / `to` date range
+  - interactive equity curve: hover or click any point to inspect the trade (pair, direction, entry/exit, lot, R:R, P&L, cumulative P&L, notes)
+  - win/loss/breakeven donut chart and trade counters
+  - P&L bar charts by currency pair and by month (switches to daily breakdown inside a single month)
+  - click a month/day bar to filter the whole statistics page to that period
+  - LONG/SHORT breakdown, best/worst trade, average win/loss, profit factor, gross profit/loss
+- **🎯 Trading System** — document your strategy, entry/exit rules and risk management; saving updates the existing system instead of creating duplicates
+- **📒 Trading Journal** — log trades; status, outcome (`win`/`loss`/`breakeven`) and R:R are calculated automatically from P&L, prices, SL and TP
+- **🎓 Skills Tracker** — monitor skills with level (1–10), progress (0–100%) and categories
+- **📝 Notes** — quick notes with categories, tags and pinned-first ordering
+- **🌍 i18n** — Russian / English switcher on every page (login and app), choice persisted in `localStorage`
+- **📱 Responsive UI** — mobile-friendly layout: slide-in sidebar drawer with hamburger button, collapsible desktop sidebar (icons-only mode), horizontally scrollable tables and charts, compact modals
+- **🎨 Tech Noir design** — dark glassmorphism UI, animated Three.js race scene on the login page and a static 3D candlestick chart background with mouse parallax inside the app
 
 ## 🚀 Tech Stack
 
 ### Backend
-- **FastAPI** — Modern Python web framework
-- **PostgreSQL** — Robust relational database
-- **SQLAlchemy** — SQL toolkit and ORM
-- **JWT** — Secure authentication
+- **FastAPI** + **Uvicorn**
+- **PostgreSQL** + **SQLAlchemy**
+- **python-jose** (JWT) + **bcrypt**
+- Serves the built frontend static files in production (single container, SPA fallback)
 
 ### Frontend
-- **Vue 3** — Progressive JavaScript framework
-- **Three.js** — 3D graphics and animations
-- **Tailwind CSS** — Utility-first CSS framework
-- **Pinia** — State management
-- **Vite** — Next generation frontend tooling
+- **Vue 3** (Composition API, `<script setup>`)
+- **Pinia**, **Vue Router 4**, **Axios**
+- **Three.js** (login scene, static app background, postprocessing bloom)
+- **Tailwind CSS** + Vite
 
-## 📋 Prerequisites
+### Infrastructure
+- **Docker** multi-stage build (Node builds frontend → Python image serves API + static)
+- **Render** Web Service (Docker, free plan) — https://vether-forex.onrender.com
+- **Neon** PostgreSQL (free plan, no expiry, US West 2 Oregon)
+- **GitHub Actions** CI/CD
 
-- Python 3.9+
-- Node.js 18+
-- Docker & Docker Compose (for PostgreSQL)
+## 📁 Project Structure
 
-## 🛠️ Installation
-
-### 1. Clone the repository
-
-```bash
-cd ~/VetherForex
+```
+Vether-Forex/
+├── backend/
+│   ├── app/
+│   │   ├── models/          # SQLAlchemy models
+│   │   ├── schemas/         # Pydantic schemas
+│   │   ├── routes/          # auth, trades, trading_systems, skills, notes
+│   │   ├── utils/auth.py    # JWT / bcrypt helpers
+│   │   └── main.py          # FastAPI app, CORS, static SPA serving
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # layout, dashboard, three.js backgrounds, common
+│   │   ├── views/           # Login, Dashboard, Statistics, Journal, Skills, Notes, TradingSystem
+│   │   ├── stores/          # Pinia auth store
+│   │   ├── i18n.js          # RU/EN dictionaries + reactive locale
+│   │   └── router/
+│   └── package.json
+├── .github/workflows/ci-cd.yml
+├── Dockerfile               # production image (frontend build + backend)
+├── docker-compose.yml       # local dev: postgres + backend + frontend (hot reload)
+├── render.yaml              # Render Blueprint (web service)
+└── QUICKSTART.md            # quick start на русском
 ```
 
-### 2. Start PostgreSQL with Docker
+## 🛠️ Quick Start (Docker)
+
+Run the whole stack — PostgreSQL, backend and frontend with hot reload — with one command:
 
 ```bash
+git clone git@github.com:Kirill-Unix/Vether-Forex.git
+cd Vether-Forex
 docker-compose up -d
 ```
 
-### 3. Setup Backend
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| Swagger docs | http://localhost:8000/docs |
+| PostgreSQL | `localhost:5433` (user `vether`, db `vether_forex`) |
+
+Open http://localhost:5173 and create an account.
+
+### Run without Docker (optional)
 
 ```bash
+# PostgreSQL only
+docker-compose up -d postgres
+
+# Backend
 cd backend
-
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-
-# Start the server
 uvicorn app.main:app --reload
-```
 
-Backend will be available at `http://localhost:8000`
-API docs at `http://localhost:8000/docs`
-
-### 4. Setup Frontend
-
-```bash
+# Frontend (another terminal)
 cd frontend
-
-# Install dependencies
 npm install
-
-# Start development server
 npm run dev
 ```
 
-Frontend will be available at `http://localhost:5173`
+## 🌐 Production Deployment
 
-## 📖 Usage
+Production runs as **one Docker container on Render** (FastAPI serves both `/api/*` and the built Vue SPA) with an external **Neon PostgreSQL** database.
 
-1. **Register** — Create your account at the login page
-2. **Dashboard** — View your trading statistics and recent activity
-3. **Trading System** — Document your trading strategy and rules
-4. **Journal** — Log your trades with entry/exit prices, P&L, and notes
-5. **Skills** — Track your trading skills development
-6. **Notes** — Capture market insights and ideas
+### Render Web Service
 
-## 🎨 Design
+- Created from `render.yaml` (Blueprint): service `vether-forex`, runtime Docker, plan Free, region Oregon (US West)
+- Build: root `Dockerfile` (multi-stage: `npm ci && npm run build` → copy `dist` into Python image)
+- Health check: `/health`
+- `DATABASE_URL` is marked `sync: false` in `render.yaml` and set manually in the Render dashboard
 
-Vether Forex features a stunning black-purple theme with:
-- Animated 3D particle background (Three.js)
-- Glassmorphism UI elements
-- Smooth transitions and animations
-- Responsive design for all devices
+### Environment Variables
+
+| Variable | Description | Example |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (Neon, `sslmode=require`) | `postgresql://user:pass@ep-xxx-pooler...neon.tech/neondb?sslmode=require&channel_binding=require` |
+| `SECRET_KEY` | JWT signing secret | generated by Render |
+| `ALGORITHM` | JWT algorithm | `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime | `1440` |
+| `PORT` | Port Render passes to the container | `8000` default |
+
+### Why Neon instead of Render Postgres?
+
+Render's free PostgreSQL expires 30 days after creation (plus 14-day grace). Neon's Free plan has no expiry:
+
+- 1 GB storage per project, 100 CU-hours compute/month
+- scale-to-zero after 5 minutes of inactivity (data is kept, wakes automatically)
+- region `US West 2 (Oregon)` — same as the Render service
+- no credit card required
+
+### Local production build
+
+```bash
+docker build -t vether-forex .
+docker run -p 8080:8000 \
+  -e DATABASE_URL="postgresql://..." \
+  -e SECRET_KEY="change-me" \
+  -e ALGORITHM="HS256" \
+  -e ACCESS_TOKEN_EXPIRE_MINUTES="1440" \
+  vether-forex
+# open http://localhost:8080
+```
+
+## 🔁 CI/CD
+
+Workflow: `.github/workflows/ci-cd.yml` (GitHub Actions)
+
+- **Triggers:** push to `main`, pull requests, manual `workflow_dispatch`
+- **Job `build`:**
+  - `python3 -m compileall -q backend/app` — backend sanity check
+  - `npm ci && npm run build` in `frontend/` — production frontend build
+- **Job `deploy`** (only `main`, after `build` succeeds):
+  - calls the Render Deploy Hook stored in the repository secret `RENDER_DEPLOY_HOOK`
+  - Render rebuilds the Docker image and releases it automatically
+
+Flow: `git push origin main` → GitHub Actions checks → Render Deploy Hook → new version live on https://vether-forex.onrender.com
+
+> Deploy Hook URL is stored only in GitHub Actions secrets and is not committed to the repository.
+
+## 📡 API Endpoints
+
+All endpoints are prefixed with `/api`. Authenticated endpoints require `Authorization: Bearer <token>`.
+
+### Auth
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register `{email, username, password}` |
+| POST | `/api/auth/login` | Login (form-data `username`, `password`) → `access_token` |
+| GET | `/api/auth/me` | Current user |
+
+### Trades
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/trades/` | Create trade |
+| GET | `/api/trades/` | List trades (newest first; `skip`, `limit`, `status_filter`) |
+| GET | `/api/trades/{id}` | Get trade |
+| PUT | `/api/trades/{id}` | Partially update trade (all fields optional) |
+| DELETE | `/api/trades/{id}` | Delete trade |
+| GET | `/api/trades/stats/summary` | Summary stats for closed trades |
+| GET | `/api/trades/stats/detailed` | Detailed stats; optional `start_date`, `end_date` (`YYYY-MM-DD`, inclusive) |
+
+**Detailed stats response** includes: `totalTrades`, `winningTrades`, `losingTrades`, `winRate`, `totalProfit`, `avgProfit`, `avgRR`, `breakevenTrades`, `openTrades`, `cancelledTrades`, `bestTrade`, `worstTrade`, `avgWin`, `avgLoss`, `profitFactor`, `grossProfit`, `grossLoss`, `long`, `short`, `byPair`, `equityCurve`, `byMonth`, `byDay`, `period`.
+
+**Trade calculation rules:**
+- if `exit_price` or `profit_loss` is provided without an explicit `status`, the trade becomes `closed`
+- `outcome` is derived from `profit_loss`: `> 0` → `win`, `< 0` → `loss`, `0` → `breakeven`
+- `rr_ratio` is calculated from `entry_price`, `stop_loss`, `take_profit` (direction-aware for LONG/SHORT)
+- `entry_date` / `exit_date` are filled automatically if missing
+- statistics use only `closed` trades: `winRate = wins / closed * 100`, `avgRR = average(rr_ratio)` formatted as `1:xx`, `profitFactor = grossProfit / grossLoss`
+
+### Trading Systems
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/trading-systems/` | Create trading system |
+| GET | `/api/trading-systems/` | List systems |
+| GET | `/api/trading-systems/{id}` | Get system |
+| PUT | `/api/trading-systems/{id}` | Partially update system |
+| DELETE | `/api/trading-systems/{id}` | Delete system |
+
+### Skills
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/skills/` | Add skill |
+| GET | `/api/skills/` | List skills |
+| GET | `/api/skills/{id}` | Get skill |
+| PUT | `/api/skills/{id}` | Partially update skill |
+| DELETE | `/api/skills/{id}` | Delete skill |
+
+### Notes
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/notes/` | Create note |
+| GET | `/api/notes/` | List notes (pinned first) |
+| GET | `/api/notes/{id}` | Get note |
+| PUT | `/api/notes/{id}` | Partially update note |
+| DELETE | `/api/notes/{id}` | Delete note |
 
 ## 🔒 Security
 
-- JWT-based authentication
-- Password hashing with bcrypt
-- CORS protection
-- Secure API endpoints
-
-## 📝 API Endpoints
-
-### Authentication
-- `POST /api/auth/register` — Register new user
-- `POST /api/auth/login` — Login
-- `GET /api/auth/me` — Get current user
-
-### Trading Systems
-- `POST /api/trading-systems/` — Create trading system
-- `GET /api/trading-systems/` — Get all systems
-- `PUT /api/trading-systems/{id}` — Update system
-- `DELETE /api/trading-systems/{id}` — Delete system
-
-### Trades
-- `POST /api/trades/` — Log new trade
-- `GET /api/trades/` — Get all trades
-- `GET /api/trades/stats/summary` — Get trade statistics
-- `PUT /api/trades/{id}` — Update trade
-- `DELETE /api/trades/{id}` — Delete trade
-
-### Skills
-- `POST /api/skills/` — Add skill
-- `GET /api/skills/` — Get all skills
-- `PUT /api/skills/{id}` — Update skill
-- `DELETE /api/skills/{id}` — Delete skill
-
-### Notes
-- `POST /api/notes/` — Create note
-- `GET /api/notes/` — Get all notes
-- `PUT /api/notes/{id}` — Update note
-- `DELETE /api/notes/{id}` — Delete note
-
-## 🤝 Contributing
-
-This is a personal project, but feel free to fork and customize!
+- Passwords hashed with bcrypt (10 rounds)
+- JWT authentication with configurable secret and expiry
+- All resources are scoped to the authenticated user
+- Secrets (`.env`, `DATABASE_URL`, deploy hook) are never committed
+- CORS restricted to local dev origins; production frontend and API share the same origin
 
 ## 📄 License
 
 MIT License
-
-## 🙏 Acknowledgments
-
-- Three.js for the amazing 3D background
-- Vue.js and FastAPI communities
-- All traders who inspired this project
-
----
-
-**Built with ❤️ for traders who value both functionality and aesthetics**
