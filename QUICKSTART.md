@@ -30,11 +30,22 @@ docker-compose logs -f       # логи
 
 ## 🌐 Продакшн
 
-- **Приложение:** https://vether-forex.onrender.com (Render Web Service, Docker, Free)
-- **База:** Neon PostgreSQL (Free, без срока действия, регион Oregon)
-- **Схема:** один контейнер на Render раздаёт и собранный Vue, и `/api/*`
+## 🌐 Окружения
+
+| Окружение | Ветка | URL | База Neon |
+|---|---|---|---|
+| **Production** | `main` | https://vether-forex.onrender.com | `neondb` |
+| **Stage** | `stage` | https://vether-forex-stage.onrender.com | `vether_stage` |
+| **Dev** | `dev` | https://vether-forex-dev.onrender.com | `vether_dev` |
+
+Это три отдельных бесплатных Render Web Service (`vether-forex`, `vether-forex-stage`, `vether-forex-dev`) со своими `SECRET_KEY`, `DATABASE_URL` и изолированными данными в одном Neon-проекте `vether-forex` (регион Oregon).
+
+### Что ещё настроено
+
+- **Схема:** один контейнер на каждый сервис раздаёт и собранный Vue, и `/api/*`
 - **Health check:** `/health`
-- **Переменные окружения Render:** `DATABASE_URL` (Neon, задаётся вручную), `SECRET_KEY`, `ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES=1440`
+- **Переменные окружения Render:** `DATABASE_URL` (своя база Neon, задаётся вручную), `SECRET_KEY` (генерируется), `ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES=1440`
+- **Локальная разработка:** ветка `dev`; стабильные изменения — `dev → stage → main`
 
 ### Почему Neon, а не Render Postgres
 
@@ -44,19 +55,25 @@ docker-compose logs -f       # логи
 
 Workflow: `.github/workflows/ci-cd.yml`
 
-- `push` в `main` (и PR, и ручной запуск) → GitHub Actions
-- **build:** проверка backend (`python3 -m compileall backend/app`) + сборка frontend (`npm ci && npm run build`)
-- **deploy:** после успешной сборки дергает Render Deploy Hook из секрета `RENDER_DEPLOY_HOOK` → Render сам собирает Docker-образ и деплоит
+- Триггеры: `push` и `pull_request` в `main`, `stage`, `dev`, плюс ручной запуск `workflow_dispatch`
+- **build** (все ветки): проверка backend (`python3 -m compileall backend/app`) + сборка frontend (`npm ci && npm run build`)
+- **deploy** (после успешной сборки, по ветке):
+  - `dev` → `deploy-dev` → секрет `RENDER_DEPLOY_HOOK_DEV` → https://vether-forex-dev.onrender.com
+  - `stage` → `deploy-stage` → секрет `RENDER_DEPLOY_HOOK_STAGE` → https://vether-forex-stage.onrender.com
+  - `main` → `deploy-prod` → секрет `RENDER_DEPLOY_HOOK` → https://vether-forex.onrender.com
 
-То есть просто:
+То есть рабочий процесс:
 
 ```bash
-git add .
+git checkout dev
+# ... изменения ...
 git commit -m "feat: ..."
-git push origin main
+git push origin dev        # → авто-деплой на dev-среду
+
+# проверено на dev → вливаем в stage → затем в main
 ```
 
-и через пару минут новая версия на проде — вручную ничего нажимать не нужно.
+и через пару минут версия на нужном окружении — вручную ничего нажимать не нужно.
 
 ## 📁 Структура проекта
 
