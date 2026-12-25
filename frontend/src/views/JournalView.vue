@@ -175,9 +175,29 @@ const formatDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+const toNumberOrNull = (value) => {
+  if (value === '' || value === null || value === undefined) return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
 const handleAddTrade = async () => {
   try {
-    await api.post('/trades/', newTrade.value)
+    const exitPrice = toNumberOrNull(newTrade.value.exit_price)
+    const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
+    const payload = {
+      pair: newTrade.value.pair,
+      direction: newTrade.value.direction,
+      entry_price: newTrade.value.entry_price,
+      exit_price: exitPrice,
+      stop_loss: toNumberOrNull(newTrade.value.stop_loss),
+      take_profit: toNumberOrNull(newTrade.value.take_profit),
+      lot_size: toNumberOrNull(newTrade.value.lot_size),
+      profit_loss: profitLoss,
+      notes: newTrade.value.notes,
+      status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
+    }
+    await api.post('/trades/', payload)
     showModal.value = false
     newTrade.value = { pair: '', direction: 'LONG', entry_price: 0, exit_price: null, stop_loss: null, take_profit: null, lot_size: null, profit_loss: null, notes: '' }
     fetchTrades()

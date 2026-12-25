@@ -30,8 +30,27 @@ class TradeCreate(TradeBase):
     pass
 
 
-class TradeUpdate(TradeBase):
-    pass
+class TradeUpdate(BaseModel):
+    pair: Optional[str] = None
+    direction: Optional[str] = None
+    entry_price: Optional[float] = None
+    stop_loss: Optional[float] = None
+    take_profit: Optional[float] = None
+    exit_price: Optional[float] = None
+    lot_size: Optional[float] = None
+    profit_loss: Optional[float] = None
+    rr_ratio: Optional[float] = None
+    status: Optional[str] = None
+    outcome: Optional[str] = None
+    entry_date: Optional[datetime] = None
+    exit_date: Optional[datetime] = None
+    strategy_used: Optional[str] = None
+    timeframe: Optional[str] = None
+    setup_type: Optional[str] = None
+    notes: Optional[str] = None
+    mistakes: Optional[str] = None
+    lessons_learned: Optional[str] = None
+    screenshot_url: Optional[str] = None
 
 
 class TradeResponse(TradeBase):

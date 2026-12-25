@@ -119,6 +119,8 @@ import { useI18n } from '../i18n'
 
 const { t } = useI18n()
 
+const systemId = ref(null)
+
 const system = ref({
   title: '',
   description: '',
@@ -131,7 +133,12 @@ const system = ref({
 
 const handleSave = async () => {
   try {
-    await api.post('/trading-systems/', system.value)
+    if (systemId.value) {
+      await api.put(`/trading-systems/${systemId.value}`, system.value)
+    } else {
+      const response = await api.post('/trading-systems/', system.value)
+      systemId.value = response.data.id
+    }
     alert(t('system.savedAlert'))
   } catch (error) {
     console.error('Failed to save:', error)
@@ -144,6 +151,7 @@ const fetchTradingSystem = async () => {
     const response = await api.get('/trading-systems/')
     if (response.data.length > 0) {
       system.value = response.data[0]
+      systemId.value = response.data[0].id
     }
   } catch (error) {
     console.error('Failed to fetch:', error)

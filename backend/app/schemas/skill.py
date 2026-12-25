@@ -17,8 +17,14 @@ class SkillCreate(SkillBase):
     pass
 
 
-class SkillUpdate(SkillBase):
-    pass
+class SkillUpdate(BaseModel):
+    name: Optional[str] = None
+    category: Optional[str] = None
+    description: Optional[str] = None
+    level: Optional[int] = None
+    progress: Optional[int] = None
+    notes: Optional[str] = None
+    resources: Optional[str] = None
 
 
 class SkillResponse(SkillBase):

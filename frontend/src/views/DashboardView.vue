@@ -17,7 +17,7 @@
         />
         <StatCard
           :title="t('dashboard.totalPnl')"
-          :value="`$${stats.totalProfit}`"
+          :value="formatMoney(stats.totalProfit)"
           icon="dollar"
           :color="stats.totalProfit >= 0 ? 'success' : 'danger'"
         />
@@ -56,7 +56,7 @@
               <div class="flex items-center gap-3">
                 <div
                   class="w-10 h-10 rounded-lg flex items-center justify-center font-bold"
-                  :class="trade.outcome === 'win' ? 'bg-vether-success/20 text-vether-success' : 'bg-vether-danger/20 text-vether-danger'"
+                  :class="(trade.profit_loss || 0) >= 0 ? 'bg-vether-success/20 text-vether-success' : 'bg-vether-danger/20 text-vether-danger'"
                 >
                   {{ trade.pair.slice(0, 2) }}
                 </div>
@@ -68,9 +68,9 @@
               <div class="text-right">
                 <p
                   class="font-semibold"
-                  :class="trade.profit_loss >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+                  :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'"
                 >
-                  {{ trade.profit_loss >= 0 ? '+' : '' }}${{ trade.profit_loss || 0 }}
+                  {{ formatMoney(trade.profit_loss, true) }}
                 </p>
                 <p class="text-xs text-vether-text-secondary">{{ formatDate(trade.entry_date) }}</p>
               </div>
@@ -158,6 +158,13 @@ const formatDate = (dateStr) => {
   if (!dateStr) return ''
   const date = new Date(dateStr)
   return date.toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric' })
+}
+
+const formatMoney = (value, signed = false) => {
+  const num = Number(value) || 0
+  const abs = Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  if (num < 0) return `-$${abs}`
+  return signed ? `+$${abs}` : `$${abs}`
 }
 
 const fetchStats = async () => {
