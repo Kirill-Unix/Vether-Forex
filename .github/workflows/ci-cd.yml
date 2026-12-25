@@ -2,9 +2,9 @@ name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, stage, dev]
   pull_request:
-    branches: [main]
+    branches: [main, stage, dev]
   workflow_dispatch:
 
 jobs:
@@ -22,10 +22,26 @@ jobs:
           npm ci
           npm run build
 
-  deploy:
+  deploy-dev:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy (dev)
+        run: curl -fsS --retry 3 --retry-delay 5 -X POST "${{ secrets.RENDER_DEPLOY_HOOK_DEV }}"
+
+  deploy-stage:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/stage'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy (stage)
+        run: curl -fsS --retry 3 --retry-delay 5 -X POST "${{ secrets.RENDER_DEPLOY_HOOK_STAGE }}"
+
+  deploy-prod:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Render deploy
+      - name: Trigger Render deploy (prod)
         run: curl -fsS --retry 3 --retry-delay 5 -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
