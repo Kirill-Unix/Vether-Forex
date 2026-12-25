@@ -1,0 +1,153 @@
+<template>
+  <AppLayout>
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold">Trading System</h2>
+          <p class="text-vether-text-secondary mt-1">Document your strategy and rules</p>
+        </div>
+        <button @click="handleSave" class="btn-primary">
+          Save Changes
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Basic Info -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Basic Information
+          </h3>
+          
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2">Strategy Name</label>
+              <input v-model="system.title" class="input-field" placeholder="e.g., Breakout Strategy" />
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium mb-2">Description</label>
+              <textarea v-model="system.description" rows="3" class="input-field" placeholder="Brief overview of your strategy..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strategy -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            Strategy Details
+          </h3>
+          
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-2">Strategy Rules</label>
+              <textarea v-model="system.strategy" rows="6" class="input-field" placeholder="Detailed strategy rules..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Entry Rules -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12" />
+            </svg>
+            Entry Rules
+          </h3>
+          
+          <div>
+            <textarea v-model="system.entry_rules" rows="6" class="input-field" placeholder="When to enter a trade..."></textarea>
+          </div>
+        </div>
+
+        <!-- Exit Rules -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+            </svg>
+            Exit Rules
+          </h3>
+          
+          <div>
+            <textarea v-model="system.exit_rules" rows="6" class="input-field" placeholder="When to exit a trade..."></textarea>
+          </div>
+        </div>
+
+        <!-- Risk Management -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            Risk Management
+          </h3>
+          
+          <div>
+            <textarea v-model="system.risk_management" rows="6" class="input-field" placeholder="Risk management rules..."></textarea>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="glass-card p-6">
+          <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-vether-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Additional Notes
+          </h3>
+          
+          <div>
+            <textarea v-model="system.notes" rows="6" class="input-field" placeholder="Any additional notes..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </AppLayout>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import AppLayout from '../components/layout/AppLayout.vue'
+import api from '../api'
+
+const system = ref({
+  title: '',
+  description: '',
+  strategy: '',
+  entry_rules: '',
+  exit_rules: '',
+  risk_management: '',
+  notes: ''
+})
+
+const handleSave = async () => {
+  try {
+    await api.post('/trading-systems/', system.value)
+    alert('Trading system saved successfully!')
+  } catch (error) {
+    console.error('Failed to save:', error)
+    alert('Failed to save trading system')
+  }
+}
+
+const fetchTradingSystem = async () => {
+  try {
+    const response = await api.get('/trading-systems/')
+    if (response.data.length > 0) {
+      system.value = response.data[0]
+    }
+  } catch (error) {
+    console.error('Failed to fetch:', error)
+  }
+}
+
+onMounted(() => {
+  fetchTradingSystem()
+})
+</script>

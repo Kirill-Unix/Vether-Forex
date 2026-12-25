@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-vether-border;
+  }
+
+  html, body {
+    @apply bg-vether-bg text-vether-text antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  ::selection {
+    background: rgba(14, 203, 129, 0.3);
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-vether-bg;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-vether-primary/25 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-vether-primary/50;
+  }
+}
+
+@layer components {
+  /* Glassmorphism card */
+  .glass-card {
+    @apply bg-vether-card/60 backdrop-blur-xl border border-vether-border/60 rounded-2xl;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-300;
+  }
+
+  .glass-card-hover:hover {
+    @apply border-vether-primary/40 shadow-glow;
+    transform: translateY(-2px);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-vether-primary to-vether-primary-light;
+  }
+
+  /* Button styles */
+  .btn-primary {
+    @apply px-6 py-3 bg-gradient-to-r from-vether-primary to-vether-primary-light text-[#04170f] font-semibold rounded-xl;
+    @apply transition-all duration-300 hover:shadow-glow hover:brightness-110 active:scale-[0.98];
+  }
+
+  .btn-secondary {
+    @apply px-6 py-3 bg-vether-surface border border-vether-border text-vether-text font-semibold rounded-xl;
+    @apply transition-all duration-300 hover:border-vether-primary hover:text-vether-primary-light;
+  }
+
+  /* Input styles */
+  .input-field {
+    @apply w-full px-4 py-3 bg-vether-surface/80 border border-vether-border rounded-xl;
+    @apply text-vether-text placeholder-vether-text-secondary/60;
+    @apply focus:outline-none focus:border-vether-primary focus:ring-2 focus:ring-vether-primary/20;
+    @apply transition-all duration-300;
+  }
+
+  /* Badge styles */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-vether-success/15 text-vether-success border border-vether-success/30;
+  }
+
+  .badge-danger {
+    @apply badge bg-vether-danger/15 text-vether-danger border border-vether-danger/30;
+  }
+
+  .badge-warning {
+    @apply badge bg-vether-warning/15 text-vether-warning border border-vether-warning/30;
+  }
+
+  .badge-info {
+    @apply badge bg-vether-primary/15 text-vether-primary-light border border-vether-primary/30;
+  }
+}
+
+@layer utilities {
+  .text-shadow-glow {
+    text-shadow: 0 0 14px rgba(14, 203, 129, 0.55);
+  }
+
+  .text-shadow-red {
+    text-shadow: 0 0 14px rgba(246, 70, 93, 0.55);
+  }
+}
