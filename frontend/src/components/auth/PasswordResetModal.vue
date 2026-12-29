@@ -1,13 +1,16 @@
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="t('reset.title')"
     @click.self="$emit('close')"
   >
-    <div class="glass-card relative w-full max-w-md p-5 sm:p-7">
+    <div class="glass-card relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain p-5 sm:p-7">
       <button
         type="button"
-        class="absolute right-3 top-3 rounded-lg p-2 text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text"
-        :aria-label="t('reset.backToLogin')"
+        class="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text"
+        :aria-label="t('nav.close')"
         @click="$emit('close')"
       >
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -29,7 +32,7 @@
               type="email"
               required
               autocomplete="email"
-              class="input-field font-mono text-sm"
+              class="input-field font-mono sm:text-sm"
             />
           </div>
 
@@ -83,7 +86,7 @@
               required
               minlength="6"
               autocomplete="new-password"
-              class="input-field font-mono text-sm"
+              class="input-field font-mono sm:text-sm"
             />
           </div>
 
@@ -97,7 +100,7 @@
               required
               minlength="6"
               autocomplete="new-password"
-              class="input-field font-mono text-sm"
+              class="input-field font-mono sm:text-sm"
             />
           </div>
 
@@ -151,7 +154,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import api from '../../api'
 import { useI18n } from '../../i18n'
 
@@ -162,9 +165,16 @@ const props = defineProps({
   }
 })
 
-defineEmits(['close', 'done'])
+const emit = defineEmits(['close', 'done'])
 
 const { t } = useI18n()
+
+const onKeydown = (event) => {
+  if (event.key === 'Escape') emit('close')
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 const step = ref('request')
 const error = ref('')

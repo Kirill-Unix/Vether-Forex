@@ -4,6 +4,9 @@ const STORAGE_KEY = 'vether_lang'
 
 const messages = {
   ru: {
+    common: {
+      saveError: 'Не удалось сохранить. Попробуйте ещё раз.',
+    },
     brand: {
       sub: 'Торговый журнал',
     },
@@ -43,6 +46,8 @@ const messages = {
       collapse: 'Свернуть',
       expand: 'Развернуть',
       menu: 'Открыть меню',
+      closeMenu: 'Закрыть меню',
+      close: 'Закрыть',
       logout: 'Выйти',
     },
     pages: {
@@ -125,6 +130,7 @@ const messages = {
       subtitle: 'Развитие ваших торговых навыков',
       add: 'Добавить навык',
       edit: 'Изменить',
+      delete: 'Удалить',
       empty: 'Навыков пока нет. Нажмите «Добавить навык», чтобы начать.',
       general: 'Общее',
       level: 'Уровень',
@@ -255,6 +261,9 @@ const messages = {
     },
   },
   en: {
+    common: {
+      saveError: 'Could not save. Please try again.',
+    },
     brand: {
       sub: 'Trading Journal',
     },
@@ -294,6 +303,8 @@ const messages = {
       collapse: 'Collapse',
       expand: 'Expand',
       menu: 'Open menu',
+      closeMenu: 'Close menu',
+      close: 'Close',
       logout: 'Log out',
     },
     pages: {
@@ -376,6 +387,7 @@ const messages = {
       subtitle: 'Monitor your trading skills development',
       add: 'Add Skill',
       edit: 'Edit',
+      delete: 'Delete',
       empty: 'No skills added yet. Click "Add Skill" to get started!',
       general: 'General',
       level: 'Level',

@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen overflow-x-hidden bg-vether-bg">
+  <div class="relative min-h-[100dvh] overflow-x-hidden bg-vether-bg">
     <TradingScene3D />
 
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(5,7,13,0.72)_100%)]"></div>
@@ -10,7 +10,7 @@
       <LanguageSwitcher />
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col">
+    <div class="relative z-10 flex min-h-[100dvh] flex-col">
       <div class="grid flex-1 grid-cols-1 items-center px-4 pb-6 pt-20 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-16 lg:py-0 xl:px-24">
         <div class="hidden lg:flex flex-col justify-center pr-10">
           <div class="inline-flex items-center gap-2 self-start rounded-full border border-vether-primary/30 bg-vether-primary/10 px-4 py-1.5 mb-8 backdrop-blur-sm">
@@ -120,7 +120,7 @@
                     type="email"
                     required
                     autocomplete="email"
-                    class="input-field font-mono text-sm"
+                    class="input-field font-mono sm:text-sm"
                   />
                 </div>
 
@@ -131,7 +131,7 @@
                     type="text"
                     required
                     autocomplete="username"
-                    class="input-field font-mono text-sm"
+                    class="input-field font-mono sm:text-sm"
                   />
                 </div>
 
@@ -142,7 +142,7 @@
                     type="password"
                     required
                     autocomplete="current-password"
-                    class="input-field font-mono text-sm"
+                    class="input-field font-mono sm:text-sm"
                   />
                   <div v-if="mode === 'login'" class="mt-2 flex justify-end">
                     <button
@@ -199,20 +199,27 @@
         </div>
       </div>
 
-      <div class="ticker-wrap relative z-10 border-t border-vether-border/50 bg-vether-bg/60 backdrop-blur-md py-2.5">
+      <div class="ticker-wrap pb-safe relative z-10 border-t border-vether-border/50 bg-vether-bg/60 py-2.5 backdrop-blur-md">
         <div class="ticker items-center whitespace-nowrap font-mono text-xs">
-          <span v-for="t2 in tickers" :key="t2.symbol" class="flex flex-shrink-0 items-center gap-2">
-            <span class="text-vether-text-secondary">{{ t2.symbol }}</span>
-            <span
-              class="font-semibold transition-colors duration-300"
-              :class="t2.flash === 'up' ? 'text-vether-primary' : t2.flash === 'down' ? 'text-vether-accent' : 'text-vether-text'"
-            >
-              {{ formatPrice(t2) }}
+          <div
+            v-for="copy in 2"
+            :key="copy"
+            class="ticker-group"
+            :aria-hidden="copy === 2 ? 'true' : undefined"
+          >
+            <span v-for="t2 in tickers" :key="t2.symbol" class="flex shrink-0 items-center gap-2">
+              <span class="text-vether-text-secondary">{{ t2.symbol }}</span>
+              <span
+                class="font-semibold transition-colors duration-300"
+                :class="t2.flash === 'up' ? 'text-vether-primary' : t2.flash === 'down' ? 'text-vether-accent' : 'text-vether-text'"
+              >
+                {{ formatPrice(t2) }}
+              </span>
+              <span :class="t2.change >= 0 ? 'text-vether-primary' : 'text-vether-accent'">
+                {{ t2.change >= 0 ? '▲' : '▼' }} {{ Math.abs(t2.change).toFixed(2) }}%
+              </span>
             </span>
-            <span :class="t2.change >= 0 ? 'text-vether-primary' : 'text-vether-accent'">
-              {{ t2.change >= 0 ? '▲' : '▼' }} {{ Math.abs(t2.change).toFixed(2) }}%
-            </span>
-          </span>
+          </div>
         </div>
       </div>
     </div>
@@ -378,23 +385,29 @@ const handleSubmit = async () => {
 
 .ticker {
   display: flex;
-  gap: 2.5rem;
   width: max-content;
   will-change: transform;
-  animation: ticker-scroll 64s linear infinite;
+  animation: ticker-scroll 48s linear infinite;
+}
+
+.ticker-group {
+  display: flex;
+  gap: 2.5rem;
+  padding-right: 2.5rem;
 }
 
 @keyframes ticker-scroll {
-  0%,
-  6% {
-    transform: translateX(100vw);
+  from {
+    transform: translateX(0);
   }
-  50% {
-    transform: translateX(-105%);
+  to {
+    transform: translateX(-50%);
   }
-  50.01%,
-  100% {
-    transform: translateX(100vw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    animation: none;
   }
 }
 </style>

@@ -10,6 +10,11 @@
   html, body {
     @apply bg-vether-bg text-vether-text antialiased;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, input, select, textarea {
+    touch-action: manipulation;
   }
 
   ::selection {
@@ -67,10 +72,10 @@
     @apply transition-all duration-300 hover:border-vether-primary hover:text-vether-primary-light;
   }
 
-  /* Input styles */
+  /* Input styles — 16px base prevents iOS Safari from zooming on focus */
   .input-field {
     @apply w-full px-4 py-3 bg-vether-surface/80 border border-vether-border rounded-xl;
-    @apply text-vether-text placeholder-vether-text-secondary/60;
+    @apply text-base text-vether-text placeholder-vether-text-secondary/60;
     @apply focus:outline-none focus:border-vether-primary focus:ring-2 focus:ring-vether-primary/20;
     @apply transition-all duration-300;
   }
@@ -104,5 +109,20 @@
 
   .text-shadow-red {
     text-shadow: 0 0 14px rgba(246, 70, 93, 0.55);
+  }
+
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

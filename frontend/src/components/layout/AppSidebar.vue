@@ -23,8 +23,8 @@
 
       <button
         type="button"
-        class="ml-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text lg:hidden"
-        :aria-label="t('nav.collapse')"
+        class="ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text lg:hidden"
+        :aria-label="t('nav.closeMenu')"
         @click="$emit('close')"
       >
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -58,7 +58,7 @@
       </router-link>
     </nav>
 
-    <div class="border-t border-vether-border p-3 lg:p-4">
+    <div class="border-t border-vether-border p-3 pb-safe lg:p-4">
       <div
         class="flex items-center gap-3 px-2 py-2"
         :class="collapsed ? 'lg:flex-col lg:gap-2 lg:px-0' : 'lg:px-3'"
@@ -72,11 +72,12 @@
         </div>
         <button
           type="button"
-          class="shrink-0 rounded-lg p-1.5 text-vether-text-secondary transition-colors hover:bg-vether-danger/20 hover:text-vether-danger"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-danger/20 hover:text-vether-danger"
           :title="t('nav.logout')"
+          :aria-label="t('nav.logout')"
           @click="handleLogout"
         >
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
         </button>
