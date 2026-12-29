@@ -2,11 +2,11 @@
   <AppLayout>
     <div class="space-y-4 sm:space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div class="hidden min-w-0 sm:block">
           <h2 class="text-xl font-bold sm:text-2xl">{{ t('journal.title') }}</h2>
           <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('journal.subtitle') }}</p>
         </div>
-        <button @click="showModal = true" class="btn-primary flex items-center gap-2 whitespace-nowrap text-sm sm:text-base">
+        <button @click="openModal" class="btn-primary ml-auto flex items-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
@@ -14,7 +14,54 @@
         </button>
       </div>
 
-      <div class="glass-card overflow-x-auto">
+      <!-- Mobile: card list -->
+      <div class="space-y-3 md:hidden">
+        <div v-for="trade in trades" :key="trade.id" class="glass-card p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-3">
+              <span
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                :class="trade.direction === 'LONG' ? 'bg-vether-success/20 text-vether-success' : 'bg-vether-danger/20 text-vether-danger'"
+              >
+                {{ trade.direction === 'LONG' ? '▲' : '▼' }}
+              </span>
+              <div class="min-w-0">
+                <p class="truncate font-semibold">{{ trade.pair }}</p>
+                <p class="truncate text-xs text-vether-text-secondary">{{ formatDate(trade.entry_date) }}</p>
+              </div>
+            </div>
+            <div class="shrink-0 text-right">
+              <p
+                class="font-semibold tabular-nums"
+                :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+              >
+                {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '—' }}
+              </p>
+              <span :class="[statusClass(trade.status), 'mt-1 px-2 py-0.5 text-[11px]']">{{ statusLabel(trade.status) }}</span>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2 border-t border-vether-border/60 pt-3 text-xs">
+            <div class="min-w-0">
+              <p class="text-vether-text-secondary">{{ t('journal.direction') }}</p>
+              <p class="mt-0.5 font-medium">{{ trade.direction }}</p>
+            </div>
+            <div class="min-w-0">
+              <p class="text-vether-text-secondary">{{ t('journal.entry') }}</p>
+              <p class="mt-0.5 truncate font-mono">{{ trade.entry_price ?? '—' }}</p>
+            </div>
+            <div class="min-w-0">
+              <p class="text-vether-text-secondary">{{ t('journal.exit') }}</p>
+              <p class="mt-0.5 truncate font-mono">{{ trade.exit_price ?? '—' }}</p>
+            </div>
+          </div>
+        </div>
+        <div v-if="trades.length === 0" class="glass-card p-8 text-center text-sm text-vether-text-secondary">
+          {{ t('journal.empty') }}
+        </div>
+      </div>
+
+      <!-- Desktop: table -->
+      <div class="glass-card hidden overflow-x-auto md:block">
         <table class="w-full min-w-[760px]">
           <thead class="bg-vether-surface/50 border-b border-vether-border">
             <tr>
@@ -36,10 +83,10 @@
                 </span>
               </td>
               <td class="px-6 py-4">{{ trade.entry_price }}</td>
-              <td class="px-6 py-4">{{ trade.exit_price || '-' }}</td>
+              <td class="px-6 py-4">{{ trade.exit_price ?? '-' }}</td>
               <td class="px-6 py-4">
-                <span :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'" class="font-semibold">
-                  {{ trade.profit_loss ? `$${trade.profit_loss}` : '-' }}
+                <span :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'" class="font-semibold tabular-nums">
+                  {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '-' }}
                 </span>
               </td>
               <td class="px-6 py-4">
@@ -61,8 +108,18 @@
       </div>
     </div>
 
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="showModal = false">
-      <div class="glass-card p-5 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div
+      v-if="showModal"
+      class="fixed inset-0 z-50 flex touch-none items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+      @click.self="closeModal"
+    >
+      <div
+        class="glass-card max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('journal.modalTitle')"
+      >
+        <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-vether-border sm:hidden"></div>
         <h3 class="text-xl font-bold mb-6">{{ t('journal.modalTitle') }}</h3>
 
         <form @submit.prevent="handleAddTrade" class="space-y-4">
@@ -118,9 +175,16 @@
             <textarea v-model="newTrade.notes" rows="3" class="input-field" :placeholder="t('journal.notesPh')"></textarea>
           </div>
 
-          <div class="flex gap-3 pt-4">
-            <button type="submit" class="btn-primary flex-1">{{ t('journal.submit') }}</button>
-            <button type="button" @click="showModal = false" class="btn-secondary flex-1">{{ t('journal.cancel') }}</button>
+          <div
+            v-if="saveError"
+            class="rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
+          >
+            {{ saveError }}
+          </div>
+
+          <div class="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
+            <button type="submit" class="btn-primary w-full sm:flex-1">{{ t('journal.submit') }}</button>
+            <button type="button" @click="closeModal" class="btn-secondary w-full sm:flex-1">{{ t('journal.cancel') }}</button>
           </div>
         </form>
       </div>
@@ -129,17 +193,19 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
-import { formatDate as formatDateValue } from '../utils/format'
+import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
 
 const trades = ref([])
 const showModal = ref(false)
-const newTrade = ref({
+const saveError = ref('')
+
+const createEmptyTrade = () => ({
   pair: '',
   direction: 'LONG',
   entry_price: 0,
@@ -150,6 +216,23 @@ const newTrade = ref({
   profit_loss: null,
   notes: ''
 })
+
+const newTrade = ref(createEmptyTrade())
+
+const openModal = () => {
+  saveError.value = ''
+  newTrade.value = createEmptyTrade()
+  showModal.value = true
+}
+
+const closeModal = () => {
+  showModal.value = false
+  saveError.value = ''
+}
+
+const onKeydown = (event) => {
+  if (event.key === 'Escape' && showModal.value) closeModal()
+}
 
 const statusClass = (status) => {
   const classes = {
@@ -177,6 +260,7 @@ const toNumberOrNull = (value) => {
 }
 
 const handleAddTrade = async () => {
+  saveError.value = ''
   try {
     const exitPrice = toNumberOrNull(newTrade.value.exit_price)
     const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
@@ -193,11 +277,12 @@ const handleAddTrade = async () => {
       status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
     }
     await api.post('/trades/', payload)
-    showModal.value = false
-    newTrade.value = { pair: '', direction: 'LONG', entry_price: 0, exit_price: null, stop_loss: null, take_profit: null, lot_size: null, profit_loss: null, notes: '' }
+    closeModal()
+    newTrade.value = createEmptyTrade()
     fetchTrades()
   } catch (error) {
     console.error('Failed to add trade:', error)
+    saveError.value = t('common.saveError')
   }
 }
 
@@ -212,5 +297,10 @@ const fetchTrades = async () => {
 
 onMounted(() => {
   fetchTrades()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>

@@ -8,7 +8,7 @@
               v-for="preset in presets"
               :key="preset.key"
               type="button"
-              class="rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-300"
+              class="rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 sm:py-1.5"
               :class="activePreset === preset.key
                 ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
                 : 'text-vether-text-secondary hover:text-vether-text'"
@@ -22,22 +22,22 @@
             <input
               v-model="filters.month"
               type="month"
-              class="input-field w-full py-2 font-mono text-xs [color-scheme:dark] lg:w-auto"
+              class="input-field w-full py-2 font-mono text-base [color-scheme:dark] sm:text-xs lg:w-auto"
               :aria-label="t('stats.monthLabel')"
               @change="applyMonth"
             />
-            <div class="flex items-center gap-2">
+            <div class="flex flex-col gap-2 min-[360px]:flex-row min-[360px]:items-center">
               <input
                 v-model="filters.from"
                 type="date"
-                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                class="input-field min-w-0 flex-1 px-2 py-2 font-mono text-base [color-scheme:dark] sm:px-4 sm:text-xs lg:w-auto lg:flex-none"
                 :aria-label="t('stats.from')"
               />
-              <span class="text-xs text-vether-text-secondary">—</span>
+              <span class="hidden text-xs text-vether-text-secondary min-[360px]:inline">—</span>
               <input
                 v-model="filters.to"
                 type="date"
-                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                class="input-field min-w-0 flex-1 px-2 py-2 font-mono text-base [color-scheme:dark] sm:px-4 sm:text-xs lg:w-auto lg:flex-none"
                 :aria-label="t('stats.to')"
               />
             </div>
@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           :title="t('dashboard.totalTrades')"
           :value="detailed.totalTrades"
@@ -83,20 +83,20 @@
 
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="glass-card p-3 sm:p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.winningTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-success">{{ detailed.winningTrades }}</p>
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.winningTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-success sm:text-2xl">{{ detailed.winningTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.losingTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-danger">{{ detailed.losingTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.losingTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-danger sm:text-2xl">{{ detailed.losingTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.breakevenTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-warning">{{ detailed.breakevenTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.breakevenTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-warning sm:text-2xl">{{ detailed.breakevenTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.openTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-primary-light">{{ detailed.openTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.openTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-primary-light sm:text-2xl">{{ detailed.openTrades }}</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@
       </div>
 
       <template v-else>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -276,14 +276,14 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byPair') }}</h3>
             <div v-if="detailed.byPair.length" class="space-y-4">
               <div
                 v-for="row in detailed.byPair"
                 :key="row.pair"
-                class="grid grid-cols-[4.2rem_1fr_4.2rem] items-center gap-2 sm:grid-cols-[5rem_1fr_5.5rem] sm:gap-3"
+                class="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:gap-3"
               >
                 <div class="min-w-0">
                   <p class="truncate font-mono text-xs font-semibold">{{ row.pair }}</p>
@@ -303,7 +303,7 @@
                   ></div>
                 </div>
                 <span
-                  class="text-right font-mono text-xs font-semibold"
+                  class="whitespace-nowrap pl-1 text-right font-mono text-xs font-semibold"
                   :class="row.profit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
                 >
                   {{ formatMoney(row.profit, true) }}
@@ -342,7 +342,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-lg font-semibold">{{ periodChart.title }}</h3>
@@ -399,25 +399,25 @@
           <div class="glass-card p-4 sm:p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.keyMetrics') }}</h3>
             <dl class="space-y-3 text-sm">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.avgWin') }}</dt>
                 <dd class="font-mono font-semibold text-vether-success">{{ formatMoney(detailed.avgWin, true) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.avgLoss') }}</dt>
                 <dd class="font-mono font-semibold text-vether-danger">{{ formatMoney(detailed.avgLoss) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.profitFactor') }}</dt>
                 <dd class="font-mono font-semibold">
                   {{ detailed.profitFactor === null ? '—' : detailed.profitFactor.toFixed(2) }}
                 </dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.grossProfit') }}</dt>
                 <dd class="font-mono font-semibold text-vether-success">{{ formatMoney(detailed.grossProfit, true) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.grossLoss') }}</dt>
                 <dd class="font-mono font-semibold text-vether-danger">-{{ formatMoney(detailed.grossLoss) }}</dd>
               </div>
@@ -428,40 +428,40 @@
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div class="glass-card p-4 sm:p-5">
             <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.bestTrade') }}</p>
-            <div v-if="detailed.bestTrade" class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-success/15 text-vether-success">
+            <div v-if="detailed.bestTrade" class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-success/15 text-vether-success">
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                 </span>
-                <div>
-                  <p class="font-semibold">{{ detailed.bestTrade.pair }}</p>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ detailed.bestTrade.pair }}</p>
                   <p class="text-xs text-vether-text-secondary">{{ detailed.bestTrade.direction }}</p>
                 </div>
               </div>
-              <span class="font-mono text-lg font-bold text-vether-success">
+              <span class="shrink-0 font-mono text-base font-bold text-vether-success sm:text-lg">
                 {{ formatMoney(detailed.bestTrade.profitLoss, true) }}
               </span>
             </div>
             <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noClosedTrades') }}</p>
           </div>
 
-          <div class="glass-card p-5">
+          <div class="glass-card p-4 sm:p-5">
             <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.worstTrade') }}</p>
-            <div v-if="detailed.worstTrade" class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-danger/15 text-vether-danger">
+            <div v-if="detailed.worstTrade" class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-danger/15 text-vether-danger">
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6" />
                   </svg>
                 </span>
-                <div>
-                  <p class="font-semibold">{{ detailed.worstTrade.pair }}</p>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ detailed.worstTrade.pair }}</p>
                   <p class="text-xs text-vether-text-secondary">{{ detailed.worstTrade.direction }}</p>
                 </div>
               </div>
-              <span class="font-mono text-lg font-bold text-vether-danger">
+              <span class="shrink-0 font-mono text-base font-bold text-vether-danger sm:text-lg">
                 {{ formatMoney(detailed.worstTrade.profitLoss, true) }}
               </span>
             </div>

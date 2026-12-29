@@ -2,13 +2,24 @@
   <AppLayout>
     <div class="space-y-4 sm:space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div class="hidden min-w-0 sm:block">
           <h2 class="text-xl font-bold sm:text-2xl">{{ t('system.title') }}</h2>
           <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('system.subtitle') }}</p>
         </div>
-        <button @click="handleSave" class="btn-primary whitespace-nowrap text-sm sm:text-base">
+        <button type="button" @click="handleSave" class="btn-primary ml-auto whitespace-nowrap px-5 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base">
           {{ t('system.save') }}
         </button>
+      </div>
+
+      <div
+        v-if="notice"
+        class="flex items-start gap-2 rounded-xl border px-4 py-3 text-sm"
+        :class="notice.type === 'success'
+          ? 'border-vether-success/40 bg-vether-success/10 text-vether-success'
+          : 'border-vether-accent/40 bg-vether-accent/10 text-vether-accent'"
+        role="status"
+      >
+        <span>{{ notice.text }}</span>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -44,7 +55,7 @@
           <div class="space-y-4">
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('system.strategyRules') }}</label>
-              <textarea v-model="system.strategy" rows="6" class="input-field" :placeholder="t('system.strategyPh')"></textarea>
+              <textarea v-model="system.strategy" rows="4" class="input-field min-h-[110px] sm:min-h-[150px]" :placeholder="t('system.strategyPh')"></textarea>
             </div>
           </div>
         </div>
@@ -58,7 +69,7 @@
           </h3>
 
           <div>
-            <textarea v-model="system.entry_rules" rows="6" class="input-field" :placeholder="t('system.entryPh')"></textarea>
+            <textarea v-model="system.entry_rules" rows="4" class="input-field min-h-[110px] sm:min-h-[150px]" :placeholder="t('system.entryPh')"></textarea>
           </div>
         </div>
 
@@ -71,7 +82,7 @@
           </h3>
 
           <div>
-            <textarea v-model="system.exit_rules" rows="6" class="input-field" :placeholder="t('system.exitPh')"></textarea>
+            <textarea v-model="system.exit_rules" rows="4" class="input-field min-h-[110px] sm:min-h-[150px]" :placeholder="t('system.exitPh')"></textarea>
           </div>
         </div>
 
@@ -84,7 +95,7 @@
           </h3>
 
           <div>
-            <textarea v-model="system.risk_management" rows="6" class="input-field" :placeholder="t('system.riskPh')"></textarea>
+            <textarea v-model="system.risk_management" rows="4" class="input-field min-h-[110px] sm:min-h-[150px]" :placeholder="t('system.riskPh')"></textarea>
           </div>
         </div>
 
@@ -97,7 +108,7 @@
           </h3>
 
           <div>
-            <textarea v-model="system.notes" rows="6" class="input-field" :placeholder="t('system.notesPh')"></textarea>
+            <textarea v-model="system.notes" rows="4" class="input-field min-h-[110px] sm:min-h-[150px]" :placeholder="t('system.notesPh')"></textarea>
           </div>
         </div>
       </div>
@@ -106,7 +117,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
@@ -114,6 +125,16 @@ import { useI18n } from '../i18n'
 const { t } = useI18n()
 
 const systemId = ref(null)
+const notice = ref(null)
+let noticeTimer = null
+
+const showNotice = (type, text) => {
+  notice.value = { type, text }
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => {
+    notice.value = null
+  }, 3500)
+}
 
 const system = ref({
   title: '',
@@ -133,10 +154,10 @@ const handleSave = async () => {
       const response = await api.post('/trading-systems/', system.value)
       systemId.value = response.data.id
     }
-    alert(t('system.savedAlert'))
+    showNotice('success', t('system.savedAlert'))
   } catch (error) {
     console.error('Failed to save:', error)
-    alert(t('system.saveErrorAlert'))
+    showNotice('error', t('system.saveErrorAlert'))
   }
 }
 
@@ -154,5 +175,9 @@ const fetchTradingSystem = async () => {
 
 onMounted(() => {
   fetchTradingSystem()
+})
+
+onUnmounted(() => {
+  clearTimeout(noticeTimer)
 })
 </script>
