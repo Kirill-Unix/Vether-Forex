@@ -14,98 +14,180 @@
         </button>
       </div>
 
-      <!-- Mobile: card list -->
-      <div class="space-y-3 md:hidden">
-        <div v-for="trade in trades" :key="trade.id" class="glass-card p-4">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-3">
-              <span
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-                :class="trade.direction === 'LONG' ? 'bg-vether-success/20 text-vether-success' : 'bg-vether-danger/20 text-vether-danger'"
-              >
-                {{ trade.direction === 'LONG' ? '▲' : '▼' }}
-              </span>
-              <div class="min-w-0">
-                <p class="truncate font-semibold">{{ trade.pair }}</p>
-                <p class="truncate text-xs text-vether-text-secondary">{{ formatDate(trade.entry_date) }}</p>
+      <!-- Loading skeletons -->
+      <template v-if="loading">
+        <div class="space-y-3 md:hidden">
+          <div v-for="n in 3" :key="n" class="glass-card animate-pulse p-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-lg bg-vether-border/50"></div>
+                <div class="space-y-2">
+                  <div class="h-4 w-24 rounded bg-vether-border/50"></div>
+                  <div class="h-3 w-16 rounded bg-vether-border/50"></div>
+                </div>
               </div>
+              <div class="h-5 w-16 rounded bg-vether-border/50"></div>
             </div>
-            <div class="shrink-0 text-right">
-              <p
-                class="font-semibold tabular-nums"
-                :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'"
-              >
-                {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '—' }}
-              </p>
-              <span :class="[statusClass(trade.status), 'mt-1 px-2 py-0.5 text-[11px]']">{{ statusLabel(trade.status) }}</span>
-            </div>
-          </div>
-          <div class="mt-3 grid grid-cols-3 gap-2 border-t border-vether-border/60 pt-3 text-xs">
-            <div class="min-w-0">
-              <p class="text-vether-text-secondary">{{ t('journal.direction') }}</p>
-              <p class="mt-0.5 font-medium">{{ trade.direction }}</p>
-            </div>
-            <div class="min-w-0">
-              <p class="text-vether-text-secondary">{{ t('journal.entry') }}</p>
-              <p class="mt-0.5 truncate font-mono">{{ trade.entry_price ?? '—' }}</p>
-            </div>
-            <div class="min-w-0">
-              <p class="text-vether-text-secondary">{{ t('journal.exit') }}</p>
-              <p class="mt-0.5 truncate font-mono">{{ trade.exit_price ?? '—' }}</p>
-            </div>
+            <div class="mt-4 h-10 rounded-lg bg-vether-border/40"></div>
           </div>
         </div>
-        <div v-if="trades.length === 0" class="glass-card p-8 text-center text-sm text-vether-text-secondary">
-          {{ t('journal.empty') }}
+        <div class="glass-card hidden animate-pulse space-y-4 p-6 md:block">
+          <div v-for="n in 4" :key="n" class="h-10 rounded-lg bg-vether-border/40"></div>
         </div>
+      </template>
+
+      <!-- Load error -->
+      <div v-else-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
+        <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchTrades()">
+          {{ t('common.retry') }}
+        </button>
       </div>
 
-      <!-- Desktop: table -->
-      <div class="glass-card hidden overflow-x-auto md:block">
-        <table class="w-full min-w-[760px]">
-          <thead class="bg-vether-surface/50 border-b border-vether-border">
-            <tr>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.pair') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.direction') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.entry') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.exit') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.pnl') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.status') }}</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.date') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-vether-border">
-            <tr v-for="trade in trades" :key="trade.id" class="hover:bg-vether-surface/30 transition-colors">
-              <td class="px-6 py-4 font-semibold">{{ trade.pair }}</td>
-              <td class="px-6 py-4">
-                <span :class="trade.direction === 'LONG' ? 'badge-success' : 'badge-danger'">
-                  {{ trade.direction }}
+      <template v-else>
+        <!-- Mobile: card list -->
+        <div class="space-y-3 md:hidden">
+          <div v-for="trade in trades" :key="trade.id" class="glass-card p-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+                  :class="trade.direction === 'LONG' ? 'bg-vether-success/20 text-vether-success' : 'bg-vether-danger/20 text-vether-danger'"
+                >
+                  {{ trade.direction === 'LONG' ? '▲' : '▼' }}
                 </span>
-              </td>
-              <td class="px-6 py-4">{{ trade.entry_price }}</td>
-              <td class="px-6 py-4">{{ trade.exit_price ?? '-' }}</td>
-              <td class="px-6 py-4">
-                <span :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'" class="font-semibold tabular-nums">
-                  {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '-' }}
-                </span>
-              </td>
-              <td class="px-6 py-4">
-                <span :class="statusClass(trade.status)">
-                  {{ statusLabel(trade.status) }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-vether-text-secondary text-sm">
-                {{ formatDate(trade.entry_date) }}
-              </td>
-            </tr>
-            <tr v-if="trades.length === 0">
-              <td colspan="7" class="px-6 py-12 text-center text-vether-text-secondary">
-                {{ t('journal.empty') }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ trade.pair }}</p>
+                  <p class="truncate text-xs text-vether-text-secondary">{{ formatDate(trade.entry_date) }}</p>
+                </div>
+              </div>
+              <div class="shrink-0 text-right">
+                <p
+                  class="font-semibold tabular-nums"
+                  :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+                >
+                  {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '—' }}
+                </p>
+                <span :class="[statusClass(trade.status), 'mt-1 px-2 py-0.5 text-[11px]']">{{ statusLabel(trade.status) }}</span>
+              </div>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2 border-t border-vether-border/60 pt-3 text-xs">
+              <div class="min-w-0">
+                <p class="text-vether-text-secondary">{{ t('journal.direction') }}</p>
+                <p class="mt-0.5 font-medium">{{ trade.direction }}</p>
+              </div>
+              <div class="min-w-0">
+                <p class="text-vether-text-secondary">{{ t('journal.entry') }}</p>
+                <p class="mt-0.5 truncate font-mono">{{ trade.entry_price ?? '—' }}</p>
+              </div>
+              <div class="min-w-0">
+                <p class="text-vether-text-secondary">{{ t('journal.exit') }}</p>
+                <p class="mt-0.5 truncate font-mono">{{ trade.exit_price ?? '—' }}</p>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-vether-border px-3 py-2 text-xs font-medium text-vether-text-secondary transition-colors hover:border-vether-primary/40 hover:text-vether-primary-light"
+                @click="openEdit(trade)"
+              >
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                {{ t('journal.edit') }}
+              </button>
+              <button
+                type="button"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-vether-danger/15 text-vether-danger transition-colors hover:bg-vether-danger/25"
+                :aria-label="t('common.delete')"
+                :title="t('common.delete')"
+                @click="askDelete(trade)"
+              >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div v-if="trades.length === 0" class="glass-card p-8 text-center text-sm text-vether-text-secondary">
+            {{ t('journal.empty') }}
+          </div>
+        </div>
+
+        <!-- Desktop: table -->
+        <div class="glass-card hidden overflow-x-auto md:block">
+          <table class="w-full min-w-[860px]">
+            <thead class="bg-vether-surface/50 border-b border-vether-border">
+              <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.pair') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.direction') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.entry') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.exit') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.pnl') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.status') }}</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.date') }}</th>
+                <th class="px-6 py-4 text-right text-xs font-semibold text-vether-text-secondary uppercase tracking-wider">{{ t('journal.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-vether-border">
+              <tr v-for="trade in trades" :key="trade.id" class="hover:bg-vether-surface/30 transition-colors">
+                <td class="px-6 py-4 font-semibold">{{ trade.pair }}</td>
+                <td class="px-6 py-4">
+                  <span :class="trade.direction === 'LONG' ? 'badge-success' : 'badge-danger'">
+                    {{ trade.direction }}
+                  </span>
+                </td>
+                <td class="px-6 py-4">{{ trade.entry_price }}</td>
+                <td class="px-6 py-4">{{ trade.exit_price ?? '-' }}</td>
+                <td class="px-6 py-4">
+                  <span :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'" class="font-semibold tabular-nums">
+                    {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '-' }}
+                  </span>
+                </td>
+                <td class="px-6 py-4">
+                  <span :class="statusClass(trade.status)">
+                    {{ statusLabel(trade.status) }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-vether-text-secondary text-sm">
+                  {{ formatDate(trade.entry_date) }}
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-primary/10 hover:text-vether-primary-light"
+                      :aria-label="t('journal.edit')"
+                      :title="t('journal.edit')"
+                      @click="openEdit(trade)"
+                    >
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-danger/10 hover:text-vether-danger"
+                      :aria-label="t('common.delete')"
+                      :title="t('common.delete')"
+                      @click="askDelete(trade)"
+                    >
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="trades.length === 0">
+                <td colspan="8" class="px-6 py-12 text-center text-vether-text-secondary">
+                  {{ t('journal.empty') }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </div>
 
     <div
@@ -117,12 +199,12 @@
         class="glass-card max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
         role="dialog"
         aria-modal="true"
-        :aria-label="t('journal.modalTitle')"
+        :aria-label="editingTrade ? t('journal.modalEdit') : t('journal.modalTitle')"
       >
         <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-vether-border sm:hidden"></div>
-        <h3 class="text-xl font-bold mb-6">{{ t('journal.modalTitle') }}</h3>
+        <h3 class="text-xl font-bold mb-6">{{ editingTrade ? t('journal.modalEdit') : t('journal.modalTitle') }}</h3>
 
-        <form @submit.prevent="handleAddTrade" class="space-y-4">
+        <form @submit.prevent="handleSubmit" class="space-y-4">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('journal.pair') }}</label>
@@ -183,27 +265,51 @@
           </div>
 
           <div class="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
-            <button type="submit" class="btn-primary w-full sm:flex-1">{{ t('journal.submit') }}</button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:flex-1"
+            >
+              {{ editingTrade ? t('journal.save') : t('journal.submit') }}
+            </button>
             <button type="button" @click="closeModal" class="btn-secondary w-full sm:flex-1">{{ t('journal.cancel') }}</button>
           </div>
         </form>
       </div>
     </div>
+
+    <ConfirmDialog
+      :open="!!pendingDelete"
+      :title="t('journal.deleteConfirmTitle')"
+      :message="deleteConfirmText"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </AppLayout>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
+import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
+const toast = useToast()
 
 const trades = ref([])
+const loading = ref(true)
+const loadError = ref(false)
 const showModal = ref(false)
 const saveError = ref('')
+const saving = ref(false)
+const editingTrade = ref(null)
+const pendingDelete = ref(null)
+const deleting = ref(false)
 
 const createEmptyTrade = () => ({
   pair: '',
@@ -220,18 +326,49 @@ const createEmptyTrade = () => ({
 const newTrade = ref(createEmptyTrade())
 
 const openModal = () => {
+  editingTrade.value = null
   saveError.value = ''
   newTrade.value = createEmptyTrade()
   showModal.value = true
 }
 
+const openEdit = (trade) => {
+  editingTrade.value = trade
+  saveError.value = ''
+  newTrade.value = {
+    pair: trade.pair || '',
+    direction: trade.direction || 'LONG',
+    entry_price: trade.entry_price ?? 0,
+    exit_price: trade.exit_price ?? null,
+    stop_loss: trade.stop_loss ?? null,
+    take_profit: trade.take_profit ?? null,
+    lot_size: trade.lot_size ?? null,
+    profit_loss: trade.profit_loss ?? null,
+    notes: trade.notes || ''
+  }
+  showModal.value = true
+}
+
 const closeModal = () => {
   showModal.value = false
+  editingTrade.value = null
   saveError.value = ''
 }
 
+const deleteConfirmText = computed(() =>
+  t('journal.deleteConfirmText', { pair: pendingDelete.value?.pair || '' })
+)
+
+const askDelete = (trade) => {
+  pendingDelete.value = trade
+}
+
+const cancelDelete = () => {
+  if (!deleting.value) pendingDelete.value = null
+}
+
 const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value) closeModal()
+  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
 }
 
 const statusClass = (status) => {
@@ -259,8 +396,9 @@ const toNumberOrNull = (value) => {
   return Number.isFinite(num) ? num : null
 }
 
-const handleAddTrade = async () => {
+const handleSubmit = async () => {
   saveError.value = ''
+  saving.value = true
   try {
     const exitPrice = toNumberOrNull(newTrade.value.exit_price)
     const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
@@ -276,22 +414,54 @@ const handleAddTrade = async () => {
       notes: newTrade.value.notes,
       status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
     }
-    await api.post('/trades/', payload)
+
+    if (editingTrade.value) {
+      await api.put(`/trades/${editingTrade.value.id}`, payload)
+      toast.success(t('journal.saved'))
+    } else {
+      await api.post('/trades/', payload)
+      toast.success(t('journal.added'))
+    }
     closeModal()
     newTrade.value = createEmptyTrade()
-    fetchTrades()
+    fetchTrades({ silent: true })
   } catch (error) {
-    console.error('Failed to add trade:', error)
+    console.error('Failed to save trade:', error)
     saveError.value = t('common.saveError')
+  } finally {
+    saving.value = false
   }
 }
 
-const fetchTrades = async () => {
+const confirmDelete = async () => {
+  if (!pendingDelete.value) return
+  deleting.value = true
+  try {
+    await api.delete(`/trades/${pendingDelete.value.id}`)
+    pendingDelete.value = null
+    toast.success(t('journal.deleted'))
+    fetchTrades({ silent: true })
+  } catch (error) {
+    console.error('Failed to delete trade:', error)
+    toast.error(t('common.deleteError'))
+  } finally {
+    deleting.value = false
+  }
+}
+
+const fetchTrades = async ({ silent = false } = {}) => {
+  if (!silent) {
+    loading.value = true
+    loadError.value = false
+  }
   try {
     const response = await api.get('/trades/')
-    trades.value = response.data
+    trades.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch trades:', error)
+    if (!silent) loadError.value = true
+  } finally {
+    if (!silent) loading.value = false
   }
 }
 
