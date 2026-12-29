@@ -6,7 +6,12 @@
           <h2 class="text-xl font-bold sm:text-2xl">{{ t('system.title') }}</h2>
           <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('system.subtitle') }}</p>
         </div>
-        <button type="button" @click="handleSave" class="btn-primary ml-auto whitespace-nowrap px-5 py-2.5 text-sm sm:px-6 sm:py-3 sm:text-base">
+        <button
+          type="button"
+          :disabled="loading || loadError || saving"
+          @click="handleSave"
+          class="btn-primary ml-auto whitespace-nowrap px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:px-6 sm:py-3 sm:text-base"
+        >
           {{ t('system.save') }}
         </button>
       </div>
@@ -22,7 +27,28 @@
         <span>{{ notice.text }}</span>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
+        <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchTradingSystem()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+
+      <div v-else-if="loading" class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <div v-for="n in 4" :key="n" class="glass-card animate-pulse p-4 sm:p-6">
+          <div class="h-5 w-40 rounded bg-vether-border/50"></div>
+          <div class="mt-4 space-y-2">
+            <div class="h-3 w-24 rounded bg-vether-border/40"></div>
+            <div class="h-10 w-full rounded-xl bg-vether-border/40"></div>
+          </div>
+          <div class="mt-4 space-y-2">
+            <div class="h-3 w-28 rounded bg-vether-border/40"></div>
+            <div class="h-16 w-full rounded-xl bg-vether-border/40"></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="glass-card p-4 sm:p-6">
           <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
             <svg class="w-5 h-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -126,6 +152,9 @@ const { t } = useI18n()
 
 const systemId = ref(null)
 const notice = ref(null)
+const loading = ref(true)
+const loadError = ref(false)
+const saving = ref(false)
 let noticeTimer = null
 
 const showNotice = (type, text) => {
@@ -147,6 +176,8 @@ const system = ref({
 })
 
 const handleSave = async () => {
+  if (saving.value) return
+  saving.value = true
   try {
     if (systemId.value) {
       await api.put(`/trading-systems/${systemId.value}`, system.value)
@@ -158,18 +189,26 @@ const handleSave = async () => {
   } catch (error) {
     console.error('Failed to save:', error)
     showNotice('error', t('system.saveErrorAlert'))
+  } finally {
+    saving.value = false
   }
 }
 
 const fetchTradingSystem = async () => {
+  loading.value = true
+  loadError.value = false
   try {
     const response = await api.get('/trading-systems/')
-    if (response.data.length > 0) {
-      system.value = response.data[0]
-      systemId.value = response.data[0].id
+    const data = response.data || []
+    if (data.length > 0) {
+      system.value = data[0]
+      systemId.value = data[0].id
     }
   } catch (error) {
     console.error('Failed to fetch:', error)
+    loadError.value = true
+  } finally {
+    loading.value = false
   }
 }
 

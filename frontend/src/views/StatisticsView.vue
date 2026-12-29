@@ -47,6 +47,8 @@
           </div>
         </div>
 
+        <p v-if="dateError" class="mt-2 text-xs text-vether-accent" role="alert">{{ dateError }}</p>
+
         <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-vether-text-secondary">
           <span class="uppercase tracking-wider">{{ t('stats.period') }}:</span>
           <span class="font-mono text-vether-text">{{ periodLabel }}</span>
@@ -533,6 +535,7 @@ const loadError = ref(false)
 const appliedRange = ref({ start: null, end: null })
 const activePreset = ref('all')
 const filters = ref({ month: '', from: '', to: '' })
+const dateError = ref('')
 const selectedIndex = ref(null)
 
 const presets = [
@@ -800,6 +803,7 @@ const retryFetch = () => {
 
 const applyRange = (start, end, presetKey) => {
   activePreset.value = presetKey
+  dateError.value = ''
   fetchDetailed(start, end)
 }
 
@@ -842,7 +846,10 @@ const applyMonth = () => {
 const applyCustom = () => {
   const start = filters.value.from || null
   const end = filters.value.to || null
-  if (start && end && start > end) return
+  if (start && end && start > end) {
+    dateError.value = t('stats.dateRangeError')
+    return
+  }
   applyRange(start, end, 'custom')
 }
 
