@@ -11,7 +11,7 @@ The production environment is deployed from `main`, staging from `stage`, and de
 1. Create a branch from `dev`, for example `feature/short-description`.
 2. Commit and push changes to your branch.
 3. Open a pull request targeting `dev`.
-4. Wait for the `ci` and `owner-approval` checks to pass.
+4. Wait for the `ci` and `owner-approval-gate` checks to pass.
 5. Request an approval from `@Kirill-Unix`. A new push after approval requires a fresh approval.
 6. Resolve all review conversations and keep the branch up to date with `dev`.
 7. Merge using squash merge.

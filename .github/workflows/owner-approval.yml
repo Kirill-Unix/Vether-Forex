@@ -6,20 +6,14 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Pull request number
-        required: true
-        type: number
 
 permissions:
   contents: read
   pull-requests: read
-  statuses: write
 
 jobs:
   owner-approval:
+    name: owner-approval-gate
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate owner approval
@@ -27,12 +21,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           OWNER: Kirill-Unix
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.inputs.pr }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python3 - <<'PY'
           import json
           import os
           import subprocess
+          import sys
 
           repo = os.environ["REPO"]
           owner = os.environ["OWNER"]
@@ -59,58 +54,34 @@ jobs:
           pr = api(f"repos/{repo}/pulls/{pr_number}")
           head_sha = pr["head"]["sha"]
           author = pr["user"]["login"]
-          target_url = f"https://github.com/{repo}/pull/{pr_number}"
 
           if pr.get("draft"):
-              state = "pending"
-              description = "Draft pull request"
-          elif author == owner:
-              state = "success"
-              description = f"Authored by {owner}"
-          else:
-              reviews = paginated(f"repos/{repo}/pulls/{pr_number}/reviews")
-              decisions = [
-                  review
-                  for review in reviews
-                  if (review.get("user") or {}).get("login") == owner
-                  and review.get("state") in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
-              ]
-              decisions.sort(key=lambda review: review.get("submitted_at") or "")
-              latest = decisions[-1] if decisions else None
+              print("Draft pull request")
+              sys.exit(1)
 
-              if latest is None:
-                  state = "failure"
-                  description = f"Awaiting approval from {owner}"
-              elif latest["state"] == "APPROVED" and latest.get("commit_id") == head_sha:
-                  state = "success"
-                  description = f"Approved by {owner}"
-              elif latest["state"] == "APPROVED":
-                  state = "failure"
-                  description = f"Approval from {owner} is stale after new commits"
-              elif latest["state"] == "CHANGES_REQUESTED":
-                  state = "failure"
-                  description = f"Changes requested by {owner}"
-              else:
-                  state = "failure"
-                  description = f"Awaiting approval from {owner}"
+          if author == owner:
+              print(f"Authored by {owner}")
+              sys.exit(0)
 
-          subprocess.run(
-              [
-                  "gh",
-                  "api",
-                  "-X",
-                  "POST",
-                  f"repos/{repo}/statuses/{head_sha}",
-                  "-f",
-                  f"state={state}",
-                  "-f",
-                  "context=owner-approval",
-                  "-f",
-                  f"description={description}",
-                  "-f",
-                  f"target_url={target_url}",
-              ],
-              check=True,
-          )
-          print(f"{pr_number}@{head_sha[:7]}: {state} - {description}")
+          reviews = paginated(f"repos/{repo}/pulls/{pr_number}/reviews")
+          decisions = [
+              review
+              for review in reviews
+              if (review.get("user") or {}).get("login") == owner
+              and review.get("state") in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+          ]
+          decisions.sort(key=lambda review: review.get("submitted_at") or "")
+          latest = decisions[-1] if decisions else None
+
+          if latest is None:
+              print(f"Awaiting approval from {owner}")
+              sys.exit(1)
+          if latest["state"] != "APPROVED":
+              print(f"Latest review from {owner} is {latest['state']}")
+              sys.exit(1)
+          if latest.get("commit_id") != head_sha:
+              print(f"Approval from {owner} is stale after new commits")
+              sys.exit(1)
+
+          print(f"Approved by {owner}")
           PY
