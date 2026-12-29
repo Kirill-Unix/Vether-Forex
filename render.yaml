@@ -4,6 +4,7 @@ services:
     branch: main
     runtime: docker
     plan: free
+    autoDeploy: false
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
@@ -21,6 +22,7 @@ services:
     branch: stage
     runtime: docker
     plan: free
+    autoDeploy: false
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
@@ -38,6 +40,7 @@ services:
     branch: dev
     runtime: docker
     plan: free
+    autoDeploy: false
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
