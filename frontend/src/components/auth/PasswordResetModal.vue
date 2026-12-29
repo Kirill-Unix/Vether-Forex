@@ -1,6 +1,7 @@
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4"
+    ref="dialogRef"
+    class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4"
     role="dialog"
     aria-modal="true"
     :aria-label="t('reset.title')"
@@ -32,6 +33,7 @@
               type="email"
               required
               autocomplete="email"
+              data-autofocus
               class="input-field font-mono sm:text-sm"
             />
           </div>
@@ -157,6 +159,9 @@
 import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import api from '../../api'
 import { useI18n } from '../../i18n'
+import { useApiError } from '../../utils/apiError'
+import { useFocusTrap } from '../../composables/useFocusTrap'
+import { useScrollLock } from '../../composables/useScrollLock'
 
 const props = defineProps({
   initialEmail: {
@@ -168,6 +173,12 @@ const props = defineProps({
 const emit = defineEmits(['close', 'done'])
 
 const { t } = useI18n()
+const apiError = useApiError()
+
+const dialogRef = ref(null)
+
+useFocusTrap(dialogRef, () => true)
+useScrollLock(() => true)
 
 const onKeydown = (event) => {
   if (event.key === 'Escape') emit('close')
@@ -186,11 +197,7 @@ const form = reactive({
   confirm: ''
 })
 
-const errorText = (err) => {
-  const detail = err.response?.data?.detail
-  if (Array.isArray(detail)) return detail.map((item) => item.msg).join(', ')
-  return detail || t('reset.error')
-}
+const errorText = (err) => apiError(err, 'reset.error')
 
 const submitRequest = async () => {
   error.value = ''

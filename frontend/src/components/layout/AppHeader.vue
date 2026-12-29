@@ -49,6 +49,7 @@ const pageKeys = {
   '/journal': 'pages.journal',
   '/skills': 'pages.skills',
   '/notes': 'pages.notes',
+  '/profile': 'pages.profile',
 }
 
 const pageTitle = computed(() => {

@@ -1,7 +1,8 @@
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+    ref="dialogRef"
+    class="fixed inset-0 z-[60] flex touch-none items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     role="alertdialog"
     aria-modal="true"
     :aria-label="title"
@@ -25,6 +26,7 @@
           type="button"
           class="btn-secondary w-full px-4 py-2.5 text-sm sm:w-auto"
           :disabled="loading"
+          data-autofocus
           @click="$emit('cancel')"
         >
           {{ cancelLabel || t('common.cancel') }}
@@ -43,8 +45,10 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
+import { useFocusTrap } from '../../composables/useFocusTrap'
+import { useScrollLock } from '../../composables/useScrollLock'
 
 const props = defineProps({
   open: {
@@ -75,6 +79,11 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel'])
 const { t } = useI18n()
+
+const dialogRef = ref(null)
+
+useFocusTrap(dialogRef, () => props.open)
+useScrollLock(() => props.open)
 
 const onKeydown = (event) => {
   if (event.key === 'Escape' && props.open && !props.loading) emit('cancel')

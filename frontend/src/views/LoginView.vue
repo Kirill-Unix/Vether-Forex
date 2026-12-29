@@ -246,11 +246,13 @@ import { useI18n } from '../i18n'
 import TradingScene3D from '../components/three/TradingScene3D.vue'
 import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
 import PasswordResetModal from '../components/auth/PasswordResetModal.vue'
+import { useApiError } from '../utils/apiError'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { t } = useI18n()
+const apiError = useApiError()
 
 const mode = ref(route.query.mode === 'register' ? 'register' : 'login')
 const error = ref('')
@@ -379,12 +381,7 @@ const handleSubmit = async () => {
 
     router.push('/')
   } catch (err) {
-    const detail = err.response?.data?.detail
-    if (Array.isArray(detail)) {
-      error.value = detail.map((d) => d.msg).join(', ')
-    } else {
-      error.value = detail || t('login.errorFallback')
-    }
+    error.value = apiError(err, 'login.errorFallback')
   }
 }
 </script>

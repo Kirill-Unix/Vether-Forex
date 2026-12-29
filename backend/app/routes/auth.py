@@ -14,6 +14,7 @@ from app.database import get_db
 from app.models.password_reset import PasswordResetCode
 from app.models.user import User
 from app.schemas.user import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     MessageResponse,
     ResetPasswordRequest,
@@ -182,6 +183,27 @@ async def reset_password(
     db.commit()
 
     return {"message": "Password has been reset successfully"}
+
+
+@router.post("/change-password", response_model=MessageResponse)
+async def change_password(
+    payload: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect current password")
+
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must be different from the current one",
+        )
+
+    current_user.hashed_password = get_password_hash(payload.new_password)
+    db.commit()
+
+    return {"message": "Password changed successfully"}
 
 
 @router.get("/me", response_model=UserResponse)
