@@ -35,7 +35,34 @@
             </router-link>
           </div>
 
-          <div class="space-y-3">
+          <div v-if="loading" class="mt-4 space-y-3">
+            <div
+              v-for="n in 4"
+              :key="n"
+              class="flex animate-pulse items-center justify-between gap-3 rounded-xl bg-vether-surface/50 p-3"
+            >
+              <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-lg bg-vether-border/50"></div>
+                <div class="space-y-2">
+                  <div class="h-4 w-24 rounded bg-vether-border/50"></div>
+                  <div class="h-3 w-12 rounded bg-vether-border/50"></div>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="ml-auto h-4 w-16 rounded bg-vether-border/50"></div>
+                <div class="ml-auto h-3 w-12 rounded bg-vether-border/50"></div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="loadError" class="flex flex-col items-center gap-3 py-8 text-center">
+            <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
+            <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchRecentTrades()">
+              {{ t('common.retry') }}
+            </button>
+          </div>
+
+          <div v-else class="mt-4 space-y-3">
             <div v-if="recentTrades.length === 0" class="text-center py-8 text-vether-text-secondary">
               <p>{{ t('dashboard.noTrades') }}</p>
               <router-link to="/journal" class="text-vether-primary-light hover:underline text-sm mt-2">
@@ -138,15 +165,22 @@ import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 const { t, locale } = useI18n()
 
 const recentTrades = ref([])
+const loading = ref(true)
+const loadError = ref(false)
 
 const formatDate = (value) => formatDateValue(value, locale.value)
 
 const fetchRecentTrades = async () => {
+  loading.value = true
+  loadError.value = false
   try {
     const response = await api.get('/trades?limit=5')
     recentTrades.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch trades:', error)
+    loadError.value = true
+  } finally {
+    loading.value = false
   }
 }
 

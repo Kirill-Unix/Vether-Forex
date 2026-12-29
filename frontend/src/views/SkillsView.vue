@@ -14,7 +14,30 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <!-- Loading skeletons -->
+      <div v-if="loading" class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div v-for="n in 3" :key="n" class="glass-card animate-pulse p-4 sm:p-6">
+          <div class="flex items-start justify-between gap-3">
+            <div class="w-full space-y-2">
+              <div class="h-5 w-2/3 rounded bg-vether-border/50"></div>
+              <div class="h-3 w-1/3 rounded bg-vether-border/50"></div>
+            </div>
+            <div class="h-7 w-12 shrink-0 rounded bg-vether-border/50"></div>
+          </div>
+          <div class="mt-5 h-2 w-full rounded-full bg-vether-border/50"></div>
+          <div class="mt-5 h-10 w-full rounded-xl bg-vether-border/40"></div>
+        </div>
+      </div>
+
+      <!-- Load error -->
+      <div v-else-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
+        <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchSkills()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+
+      <div v-else class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
         <div v-for="skill in skills" :key="skill.id" class="glass-card-hover p-4 sm:p-6">
           <div class="mb-4 flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -48,7 +71,7 @@
               {{ t('skills.edit') }}
             </button>
             <button
-              @click="deleteSkill(skill.id)"
+              @click="askDelete(skill)"
               class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-danger/20 text-vether-danger transition-colors hover:bg-vether-danger/30"
               :aria-label="t('skills.delete')"
               :title="t('skills.delete')"
@@ -120,27 +143,50 @@
           </div>
 
           <div class="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
-            <button type="submit" class="btn-primary w-full sm:flex-1">{{ editingSkill ? t('skills.submitUpdate') : t('skills.submitAdd') }}</button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:flex-1"
+            >
+              {{ editingSkill ? t('skills.submitUpdate') : t('skills.submitAdd') }}
+            </button>
             <button type="button" @click="closeModal" class="btn-secondary w-full sm:flex-1">{{ t('skills.cancel') }}</button>
           </div>
         </form>
       </div>
     </div>
+
+    <ConfirmDialog
+      :open="!!pendingDelete"
+      :title="t('skills.deleteConfirm')"
+      :message="pendingDelete?.name || ''"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </AppLayout>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
+import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 
 const { t } = useI18n()
+const toast = useToast()
 
 const skills = ref([])
+const loading = ref(true)
+const loadError = ref(false)
 const showModal = ref(false)
 const editingSkill = ref(null)
 const saveError = ref('')
+const saving = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
 
 const createEmptySkill = () => ({
   name: '',
@@ -174,7 +220,13 @@ const openModal = () => {
 
 const editSkill = (skill) => {
   editingSkill.value = skill
-  form.value = { ...skill }
+  form.value = {
+    name: skill.name || '',
+    category: skill.category || 'technical',
+    description: skill.description || '',
+    level: skill.level ?? 1,
+    progress: skill.progress ?? 0
+  }
   saveError.value = ''
   showModal.value = true
 }
@@ -187,42 +239,73 @@ const closeModal = () => {
 }
 
 const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value) closeModal()
+  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
 }
 
 const handleSubmit = async () => {
   saveError.value = ''
+  saving.value = true
   try {
-    if (editingSkill.value) {
-      await api.put(`/skills/${editingSkill.value.id}`, form.value)
-    } else {
-      await api.post('/skills/', form.value)
+    const data = {
+      name: form.value.name,
+      category: form.value.category,
+      description: form.value.description || null,
+      level: Number(form.value.level),
+      progress: Number(form.value.progress)
     }
+    if (editingSkill.value) {
+      await api.put(`/skills/${editingSkill.value.id}`, data)
+    } else {
+      await api.post('/skills/', data)
+    }
+    toast.success(t('common.saved'))
     closeModal()
-    fetchSkills()
+    fetchSkills({ silent: true })
   } catch (error) {
     console.error('Failed to save skill:', error)
     saveError.value = t('common.saveError')
+  } finally {
+    saving.value = false
   }
 }
 
-const deleteSkill = async (id) => {
-  if (!confirm(t('skills.deleteConfirm'))) return
+const askDelete = (skill) => {
+  pendingDelete.value = skill
+}
 
+const cancelDelete = () => {
+  if (!deleting.value) pendingDelete.value = null
+}
+
+const confirmDelete = async () => {
+  if (!pendingDelete.value) return
+  deleting.value = true
   try {
-    await api.delete(`/skills/${id}`)
-    fetchSkills()
+    await api.delete(`/skills/${pendingDelete.value.id}`)
+    pendingDelete.value = null
+    toast.success(t('common.deleted'))
+    fetchSkills({ silent: true })
   } catch (error) {
     console.error('Failed to delete skill:', error)
+    toast.error(t('common.deleteError'))
+  } finally {
+    deleting.value = false
   }
 }
 
-const fetchSkills = async () => {
+const fetchSkills = async ({ silent = false } = {}) => {
+  if (!silent) {
+    loading.value = true
+    loadError.value = false
+  }
   try {
     const response = await api.get('/skills/')
-    skills.value = response.data
+    skills.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch skills:', error)
+    if (!silent) loadError.value = true
+  } finally {
+    if (!silent) loading.value = false
   }
 }
 

@@ -100,7 +100,22 @@
         </div>
       </div>
 
-      <div v-if="isEmpty" class="glass-card p-10 text-center">
+      <div v-if="loadError" class="glass-card flex flex-col items-center gap-3 p-10 text-center">
+        <p class="text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="retryFetch">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+
+      <div v-else-if="loading && isEmpty" class="glass-card flex items-center justify-center gap-2 p-10 text-sm text-vether-text-secondary">
+        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        {{ t('login.loading') }}
+      </div>
+
+      <div v-else-if="isEmpty" class="glass-card p-10 text-center">
         <p class="text-vether-text-secondary">{{ isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet') }}</p>
         <router-link v-if="!isFiltered" to="/journal" class="btn-primary mt-4 inline-flex">
           {{ t('stats.goToJournal') }}
@@ -514,6 +529,7 @@ const emptyDetailed = () => ({
 
 const detailed = ref(emptyDetailed())
 const loading = ref(false)
+const loadError = ref(false)
 const appliedRange = ref({ start: null, end: null })
 const activePreset = ref('all')
 const filters = ref({ month: '', from: '', to: '' })
@@ -728,6 +744,7 @@ const selectedTrade = computed(() => {
 
 const fetchDetailed = async (start = null, end = null) => {
   loading.value = true
+  loadError.value = false
   try {
     const params = {}
     if (start) params.start_date = start
@@ -770,10 +787,15 @@ const fetchDetailed = async (start = null, end = null) => {
   } catch (error) {
     detailed.value = emptyDetailed()
     selectedIndex.value = null
+    loadError.value = true
     console.error('Failed to fetch detailed statistics:', error)
   } finally {
     loading.value = false
   }
+}
+
+const retryFetch = () => {
+  fetchDetailed(appliedRange.value.start, appliedRange.value.end)
 }
 
 const applyRange = (start, end, presetKey) => {

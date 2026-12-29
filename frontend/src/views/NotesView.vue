@@ -14,7 +14,29 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <!-- Loading skeletons -->
+      <div v-if="loading" class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div v-for="n in 3" :key="n" class="glass-card animate-pulse p-4 sm:p-6">
+          <div class="h-5 w-2/3 rounded bg-vether-border/50"></div>
+          <div class="mt-3 h-5 w-24 rounded-full bg-vether-border/50"></div>
+          <div class="mt-4 space-y-2">
+            <div class="h-3 w-full rounded bg-vether-border/50"></div>
+            <div class="h-3 w-5/6 rounded bg-vether-border/50"></div>
+            <div class="h-3 w-1/2 rounded bg-vether-border/50"></div>
+          </div>
+          <div class="mt-5 h-3 w-24 rounded bg-vether-border/50"></div>
+        </div>
+      </div>
+
+      <!-- Load error -->
+      <div v-else-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
+        <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchNotes()">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+
+      <div v-else class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
         <div
           v-for="note in notes"
           :key="note.id"
@@ -44,7 +66,7 @@
           <div class="flex items-center justify-between text-xs text-vether-text-secondary">
             <span>{{ formatDate(note.created_at) }}</span>
             <button
-              @click.stop="deleteNote(note.id)"
+              @click.stop="askDelete(note)"
               class="-my-2 -mr-2 px-2 py-2 text-vether-danger transition-colors hover:text-vether-danger/80"
             >
               {{ t('notes.delete') }}
@@ -125,27 +147,50 @@
           </div>
 
           <div class="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
-            <button type="submit" class="btn-primary w-full sm:flex-1">{{ editingNote ? t('notes.submitUpdate') : t('notes.submitAdd') }}</button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:flex-1"
+            >
+              {{ editingNote ? t('notes.submitUpdate') : t('notes.submitAdd') }}
+            </button>
             <button type="button" @click="closeModal" class="btn-secondary w-full sm:flex-1">{{ t('notes.cancel') }}</button>
           </div>
         </form>
       </div>
     </div>
+
+    <ConfirmDialog
+      :open="!!pendingDelete"
+      :title="t('notes.deleteConfirm')"
+      :message="pendingDelete?.title || ''"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </AppLayout>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
+import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 
 const { t, locale } = useI18n()
+const toast = useToast()
 
 const notes = ref([])
+const loading = ref(true)
+const loadError = ref(false)
 const showModal = ref(false)
 const editingNote = ref(null)
 const saveError = ref('')
+const saving = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
 
 const createEmptyForm = () => ({
   title: '',
@@ -191,7 +236,7 @@ const closeModal = () => {
 }
 
 const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value) closeModal()
+  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
 }
 
 const noteTags = (note) => {
@@ -203,30 +248,53 @@ const noteTags = (note) => {
 
 const handleSubmit = async () => {
   saveError.value = ''
+  saving.value = true
   try {
-    const data = { ...form.value, is_pinned: form.value.is_pinned ? 1 : 0 }
+    const data = {
+      title: form.value.title,
+      content: form.value.content,
+      category: form.value.category || null,
+      tags: form.value.tags || null,
+      is_pinned: form.value.is_pinned ? 1 : 0
+    }
 
     if (editingNote.value) {
       await api.put(`/notes/${editingNote.value.id}`, data)
     } else {
       await api.post('/notes/', data)
     }
+    toast.success(t('common.saved'))
     closeModal()
-    fetchNotes()
+    fetchNotes({ silent: true })
   } catch (error) {
     console.error('Failed to save note:', error)
     saveError.value = t('common.saveError')
+  } finally {
+    saving.value = false
   }
 }
 
-const deleteNote = async (id) => {
-  if (!confirm(t('notes.deleteConfirm'))) return
+const askDelete = (note) => {
+  pendingDelete.value = note
+}
 
+const cancelDelete = () => {
+  if (!deleting.value) pendingDelete.value = null
+}
+
+const confirmDelete = async () => {
+  if (!pendingDelete.value) return
+  deleting.value = true
   try {
-    await api.delete(`/notes/${id}`)
-    fetchNotes()
+    await api.delete(`/notes/${pendingDelete.value.id}`)
+    pendingDelete.value = null
+    toast.success(t('common.deleted'))
+    fetchNotes({ silent: true })
   } catch (error) {
     console.error('Failed to delete note:', error)
+    toast.error(t('common.deleteError'))
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -236,12 +304,19 @@ const formatDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-const fetchNotes = async () => {
+const fetchNotes = async ({ silent = false } = {}) => {
+  if (!silent) {
+    loading.value = true
+    loadError.value = false
+  }
   try {
     const response = await api.get('/notes/')
-    notes.value = response.data
+    notes.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch notes:', error)
+    if (!silent) loadError.value = true
+  } finally {
+    if (!silent) loading.value = false
   }
 }
 
