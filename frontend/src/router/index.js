@@ -50,6 +50,12 @@ const routes = [
     name: 'Notes',
     component: () => import('../views/NotesView.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('../views/NotFoundView.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 

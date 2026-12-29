@@ -6,6 +6,13 @@ const messages = {
   ru: {
     common: {
       saveError: 'Не удалось сохранить. Попробуйте ещё раз.',
+      loadError: 'Не удалось загрузить данные',
+      deleteError: 'Не удалось удалить. Попробуйте ещё раз.',
+      retry: 'Повторить',
+      saved: 'Сохранено',
+      deleted: 'Удалено',
+      cancel: 'Отмена',
+      delete: 'Удалить',
     },
     brand: {
       sub: 'Торговый журнал',
@@ -111,6 +118,15 @@ const messages = {
       date: 'Дата',
       empty: 'Пока нет сделок. Нажмите «Добавить сделку», чтобы начать.',
       modalTitle: 'Новая сделка',
+      modalEdit: 'Редактировать сделку',
+      save: 'Сохранить',
+      actions: 'Действия',
+      edit: 'Редактировать',
+      saved: 'Сделка сохранена',
+      added: 'Сделка добавлена',
+      deleted: 'Сделка удалена',
+      deleteConfirmTitle: 'Удалить сделку?',
+      deleteConfirmText: 'Сделка {pair} будет удалена без возможности восстановления.',
       entryPrice: 'Цена входа',
       exitPrice: 'Цена выхода',
       stopLoss: 'Stop Loss',
@@ -255,6 +271,11 @@ const messages = {
       clickToFilter: 'Нажмите на столбец, чтобы отфильтровать период',
       emptyPeriod: 'За выбранный период сделок нет',
     },
+    notFound: {
+      title: 'Страница не найдена',
+      subtitle: 'Такой страницы нет или она была перемещена',
+      back: 'На дашборд',
+    },
     lang: {
       ru: 'RU',
       en: 'EN',
@@ -263,6 +284,13 @@ const messages = {
   en: {
     common: {
       saveError: 'Could not save. Please try again.',
+      loadError: 'Could not load data',
+      deleteError: 'Could not delete. Please try again.',
+      retry: 'Retry',
+      saved: 'Saved',
+      deleted: 'Deleted',
+      cancel: 'Cancel',
+      delete: 'Delete',
     },
     brand: {
       sub: 'Trading Journal',
@@ -368,6 +396,15 @@ const messages = {
       date: 'Date',
       empty: 'No trades yet. Click "Add Trade" to get started!',
       modalTitle: 'Add New Trade',
+      modalEdit: 'Edit Trade',
+      save: 'Save',
+      actions: 'Actions',
+      edit: 'Edit',
+      saved: 'Trade saved',
+      added: 'Trade added',
+      deleted: 'Trade deleted',
+      deleteConfirmTitle: 'Delete trade?',
+      deleteConfirmText: 'Trade {pair} will be permanently deleted.',
       entryPrice: 'Entry Price',
       exitPrice: 'Exit Price',
       stopLoss: 'Stop Loss',
@@ -511,6 +548,11 @@ const messages = {
       byDay: 'By day',
       clickToFilter: 'Click a bar to filter the period',
       emptyPeriod: 'No trades in the selected period',
+    },
+    notFound: {
+      title: 'Page not found',
+      subtitle: 'This page does not exist or has been moved',
+      back: 'Back to dashboard',
     },
     lang: {
       ru: 'RU',
