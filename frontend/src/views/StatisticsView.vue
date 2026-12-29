@@ -117,11 +117,19 @@
         {{ t('login.loading') }}
       </div>
 
-      <div v-else-if="isEmpty" class="glass-card p-10 text-center">
-        <p class="text-vether-text-secondary">{{ isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet') }}</p>
-        <router-link v-if="!isFiltered" to="/journal" class="btn-primary mt-4 inline-flex">
-          {{ t('stats.goToJournal') }}
-        </router-link>
+      <div v-else-if="isEmpty" class="glass-card">
+        <EmptyState :title="isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet')">
+          <template #icon>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </template>
+          <template v-if="!isFiltered" #action>
+            <router-link to="/journal" class="btn-primary inline-flex items-center px-5 py-2.5 text-sm">
+              {{ t('stats.goToJournal') }}
+            </router-link>
+          </template>
+        </EmptyState>
       </div>
 
       <template v-else>
@@ -494,6 +502,7 @@
 import { ref, computed, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { formatDateOnly, formatMonth as formatMonthValue, formatMoney } from '../utils/format'

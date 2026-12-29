@@ -1,23 +1,5 @@
 <template>
   <div ref="container" class="fixed inset-0 z-0 pointer-events-none"></div>
-
-  <div
-    class="pointer-events-none fixed bottom-5 left-5 z-20 hidden items-center gap-3 rounded-xl border border-vether-border/70 bg-vether-bg/70 px-4 py-2 font-mono text-[11px] backdrop-blur-md sm:flex"
-    :class="collapsed ? 'lg:left-[100px]' : 'lg:left-[280px]'"
-  >
-    <span class="flex items-center gap-1.5">
-      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-vether-success"></span>
-      <span class="font-semibold tracking-wide text-vether-text">EUR/USD</span>
-    </span>
-    <span class="text-vether-text-secondary">H1</span>
-    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">{{ hud.price }}</span>
-    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">
-      {{ hud.up ? '▲ +' : '▼ -' }}{{ hud.change }}%
-    </span>
-    <span class="hidden text-vether-text-secondary/70 xl:inline">
-      O {{ hud.open }} H {{ hud.high }} L {{ hud.low }}
-    </span>
-  </div>
 </template>
 
 <script setup>
@@ -29,22 +11,6 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 const container = ref(null)
-
-defineProps({
-  collapsed: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const hud = ref({
-  price: '1.0894',
-  change: '0.24',
-  up: true,
-  open: '1.0850',
-  high: '1.0920',
-  low: '1.0782',
-})
 
 const GREEN = 0x0ecb81
 const GREEN_LIGHT = 0x35e0a1

@@ -83,8 +83,19 @@
           </div>
         </div>
 
-        <div v-if="skills.length === 0" class="col-span-full py-12 text-center text-sm text-vether-text-secondary">
-          <p>{{ t('skills.empty') }}</p>
+        <div v-if="skills.length === 0" class="glass-card col-span-full">
+          <EmptyState :title="t('skills.emptyTitle')" :description="t('skills.empty')">
+            <template #icon>
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+            </template>
+            <template #action>
+              <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="openModal">
+                {{ t('skills.add') }}
+              </button>
+            </template>
+          </EmptyState>
         </div>
       </div>
     </div>
@@ -95,6 +106,7 @@
       @click.self="closeModal"
     >
       <div
+        ref="formRef"
         class="glass-card max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
         role="dialog"
         aria-modal="true"
@@ -106,7 +118,7 @@
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
             <label class="block text-sm font-medium mb-2">{{ t('skills.name') }}</label>
-            <input v-model="form.name" required class="input-field" :placeholder="t('skills.namePh')" />
+            <input v-model="form.name" required class="input-field" :placeholder="t('skills.namePh')" data-autofocus />
           </div>
 
           <div>
@@ -171,9 +183,12 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
+import { useFocusTrap } from '../composables/useFocusTrap'
+import { useScrollLock } from '../composables/useScrollLock'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -197,6 +212,10 @@ const createEmptySkill = () => ({
 })
 
 const form = ref(createEmptySkill())
+const formRef = ref(null)
+
+useFocusTrap(formRef, () => showModal.value)
+useScrollLock(() => showModal.value)
 
 const categoryMap = {
   technical: 'skills.catTechnical',

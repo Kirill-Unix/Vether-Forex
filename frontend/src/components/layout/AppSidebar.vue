@@ -1,7 +1,10 @@
 <template>
   <aside
+    ref="sidebarRef"
     class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-vether-border bg-vether-surface/90 backdrop-blur-xl transition-all duration-300 lg:relative lg:z-auto lg:translate-x-0"
     :class="[mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full', collapsed ? 'lg:w-20' : 'lg:w-64']"
+    :inert="sidebarHidden ? true : null"
+    :aria-hidden="sidebarHidden ? 'true' : null"
   >
     <div class="flex items-center justify-between border-b border-vether-border" :class="collapsed ? 'p-4 lg:px-3' : 'p-4 sm:p-6'">
       <router-link
@@ -25,6 +28,7 @@
         type="button"
         class="ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-vether-text-secondary transition-colors hover:bg-vether-card/60 hover:text-vether-text lg:hidden"
         :aria-label="t('nav.closeMenu')"
+        data-autofocus
         @click="$emit('close')"
       >
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -106,12 +110,13 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useI18n } from '../../i18n'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
-defineProps({
+const props = defineProps({
   collapsed: {
     type: Boolean,
     default: false
@@ -128,6 +133,29 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { t } = useI18n()
+
+const sidebarRef = ref(null)
+const isDesktop = ref(true)
+let desktopQuery = null
+
+const updateDesktop = (event) => {
+  isDesktop.value = event.matches
+}
+
+const sidebarHidden = computed(() => !props.mobileOpen && !isDesktop.value)
+const drawerOpen = computed(() => props.mobileOpen && !isDesktop.value)
+
+useFocusTrap(sidebarRef, drawerOpen)
+
+onMounted(() => {
+  desktopQuery = window.matchMedia('(min-width: 1024px)')
+  isDesktop.value = desktopQuery.matches
+  desktopQuery.addEventListener('change', updateDesktop)
+})
+
+onUnmounted(() => {
+  desktopQuery?.removeEventListener('change', updateDesktop)
+})
 
 const isActive = (path) => route.path === path
 
@@ -181,6 +209,13 @@ const navItems = [
     labelKey: 'nav.notes',
     icon: {
       template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>`
+    }
+  },
+  {
+    path: '/profile',
+    labelKey: 'nav.profile',
+    icon: {
+      template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>`
     }
   }
 ]

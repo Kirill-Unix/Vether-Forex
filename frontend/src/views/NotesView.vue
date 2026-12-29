@@ -84,8 +84,19 @@
           </div>
         </div>
 
-        <div v-if="notes.length === 0" class="col-span-full text-center py-12 text-vether-text-secondary">
-          <p>{{ t('notes.empty') }}</p>
+        <div v-if="notes.length === 0" class="glass-card col-span-full">
+          <EmptyState :title="t('notes.emptyTitle')" :description="t('notes.empty')">
+            <template #icon>
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </template>
+            <template #action>
+              <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="openModal">
+                {{ t('notes.add') }}
+              </button>
+            </template>
+          </EmptyState>
         </div>
       </div>
     </div>
@@ -96,6 +107,7 @@
       @click.self="closeModal"
     >
       <div
+        ref="formRef"
         class="glass-card max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
         role="dialog"
         aria-modal="true"
@@ -107,7 +119,7 @@
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <div>
             <label class="block text-sm font-medium mb-2">{{ t('notes.titleLabel') }}</label>
-            <input v-model="form.title" required class="input-field" :placeholder="t('notes.titlePh')" />
+            <input v-model="form.title" required class="input-field" :placeholder="t('notes.titlePh')" data-autofocus />
           </div>
 
           <div>
@@ -175,9 +187,12 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
+import { useFocusTrap } from '../composables/useFocusTrap'
+import { useScrollLock } from '../composables/useScrollLock'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -201,6 +216,10 @@ const createEmptyForm = () => ({
 })
 
 const form = ref(createEmptyForm())
+const formRef = ref(null)
+
+useFocusTrap(formRef, () => showModal.value)
+useScrollLock(() => showModal.value)
 
 const categoryMap = {
   general: 'notes.catGeneral',

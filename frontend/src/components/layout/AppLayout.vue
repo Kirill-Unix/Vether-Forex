@@ -1,13 +1,13 @@
 <template>
   <div class="relative h-[100dvh] overflow-hidden">
-    <ChartsBackground :collapsed="collapsed" />
+    <ChartsBackground />
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(5,7,13,0.6)_100%)]"></div>
 
     <div class="relative z-10 h-full">
       <div class="flex h-full">
         <div
           v-if="mobileOpen"
-          class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          class="fixed inset-0 z-40 touch-none bg-black/60 backdrop-blur-sm lg:hidden"
           @click="mobileOpen = false"
         ></div>
 
@@ -35,12 +35,15 @@ import { useRoute } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 import ChartsBackground from '../three/ChartsBackground.vue'
+import { useScrollLock } from '../../composables/useScrollLock'
 
 const STORAGE_KEY = 'vether_sidebar_collapsed'
 
 const route = useRoute()
 const collapsed = ref(localStorage.getItem(STORAGE_KEY) === '1')
 const mobileOpen = ref(false)
+
+useScrollLock(() => mobileOpen.value)
 
 const toggleCollapse = () => {
   collapsed.value = !collapsed.value

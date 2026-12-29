@@ -109,13 +109,24 @@
               </button>
             </div>
           </div>
-          <div v-if="trades.length === 0" class="glass-card p-8 text-center text-sm text-vether-text-secondary">
-            {{ t('journal.empty') }}
+          <div v-if="trades.length === 0" class="glass-card">
+            <EmptyState :title="t('journal.emptyTitle')" :description="t('journal.empty')">
+              <template #icon>
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </template>
+              <template #action>
+                <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="openModal">
+                  {{ t('journal.add') }}
+                </button>
+              </template>
+            </EmptyState>
           </div>
         </div>
 
         <!-- Desktop: table -->
-        <div class="glass-card hidden overflow-x-auto md:block">
+        <div v-if="trades.length" class="glass-card hidden overflow-x-auto md:block">
           <table class="w-full min-w-[860px]">
             <thead class="bg-vether-surface/50 border-b border-vether-border">
               <tr>
@@ -179,13 +190,17 @@
                   </div>
                 </td>
               </tr>
-              <tr v-if="trades.length === 0">
-                <td colspan="8" class="px-6 py-12 text-center text-vether-text-secondary">
-                  {{ t('journal.empty') }}
-                </td>
-              </tr>
             </tbody>
           </table>
+        </div>
+        <div v-else class="glass-card hidden md:block">
+          <EmptyState :title="t('journal.emptyTitle')" :description="t('journal.empty')">
+            <template #action>
+              <button type="button" class="btn-primary px-5 py-2.5 text-sm" @click="openModal">
+                {{ t('journal.add') }}
+              </button>
+            </template>
+          </EmptyState>
         </div>
 
         <div v-if="hasMore" class="flex justify-center">
@@ -207,6 +222,7 @@
       @click.self="closeModal"
     >
       <div
+        ref="formRef"
         class="glass-card max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
         role="dialog"
         aria-modal="true"
@@ -219,7 +235,7 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('journal.pair') }}</label>
-              <input v-model="newTrade.pair" required class="input-field" />
+              <input v-model="newTrade.pair" required class="input-field" data-autofocus />
             </div>
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('journal.direction') }}</label>
@@ -260,6 +276,13 @@
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('journal.profitLoss') }}</label>
               <input v-model.number="newTrade.profit_loss" type="number" step="0.01" class="input-field" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium mb-2">{{ t('journal.entryDate') }}</label>
+              <input v-model="newTrade.entry_date" type="date" class="input-field font-mono [color-scheme:dark] sm:text-sm" />
             </div>
           </div>
 
@@ -304,9 +327,12 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
+import { useFocusTrap } from '../composables/useFocusTrap'
+import { useScrollLock } from '../composables/useScrollLock'
 import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
@@ -326,6 +352,13 @@ const editingTrade = ref(null)
 const pendingDelete = ref(null)
 const deleting = ref(false)
 
+const todayISO = () => {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
 const createEmptyTrade = () => ({
   pair: '',
   direction: 'LONG',
@@ -335,10 +368,15 @@ const createEmptyTrade = () => ({
   take_profit: null,
   lot_size: null,
   profit_loss: null,
+  entry_date: todayISO(),
   notes: ''
 })
 
 const newTrade = ref(createEmptyTrade())
+
+const formRef = ref(null)
+useFocusTrap(formRef, () => showModal.value)
+useScrollLock(() => showModal.value)
 
 const openModal = () => {
   editingTrade.value = null
@@ -359,6 +397,7 @@ const openEdit = (trade) => {
     take_profit: trade.take_profit ?? null,
     lot_size: trade.lot_size ?? null,
     profit_loss: trade.profit_loss ?? null,
+    entry_date: (trade.entry_date || '').slice(0, 10),
     notes: trade.notes || ''
   }
   showModal.value = true
@@ -428,6 +467,9 @@ const handleSubmit = async () => {
       profit_loss: profitLoss,
       notes: newTrade.value.notes,
       status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
+    }
+    if (newTrade.value.entry_date) {
+      payload.entry_date = newTrade.value.entry_date
     }
 
     if (editingTrade.value) {
