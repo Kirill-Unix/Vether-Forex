@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 from typing import Optional
 
@@ -9,7 +9,8 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str
+    # bcrypt only uses the first 72 bytes, so longer passwords are rejected explicitly
+    password: str = Field(min_length=6, max_length=72)
 
 
 class UserResponse(UserBase):

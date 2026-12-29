@@ -93,7 +93,7 @@
 
               <div class="mb-6 grid grid-cols-2 rounded-xl bg-vether-surface/70 p-1 border border-vether-border/60">
                 <button
-                  @click="mode = 'login'"
+                  @click="setMode('login')"
                   class="rounded-lg py-2.5 text-sm font-semibold transition-all duration-300"
                   :class="mode === 'login'
                     ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
@@ -102,7 +102,7 @@
                   {{ t('login.tabLogin') }}
                 </button>
                 <button
-                  @click="mode = 'register'"
+                  @click="setMode('register')"
                   class="rounded-lg py-2.5 text-sm font-semibold transition-all duration-300"
                   :class="mode === 'register'
                     ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
@@ -141,9 +141,14 @@
                     v-model="form.password"
                     type="password"
                     required
-                    autocomplete="current-password"
+                    :minlength="mode === 'register' ? 6 : undefined"
+                    maxlength="72"
+                    :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
                     class="input-field font-mono sm:text-sm"
                   />
+                  <p v-if="mode === 'register'" class="mt-1.5 text-xs text-vether-text-secondary">
+                    {{ t('login.passwordHint') }}
+                  </p>
                   <div v-if="mode === 'login'" class="mt-2 flex justify-end">
                     <button
                       type="button"
@@ -184,7 +189,7 @@
               <p class="mt-6 text-center text-xs text-vether-text-secondary">
                 {{ mode === 'login' ? t('login.noAccount') : t('login.haveAccount') }}
                 <button
-                  @click="mode = mode === 'login' ? 'register' : 'login'"
+                  @click="setMode(mode === 'login' ? 'register' : 'login')"
                   class="font-semibold text-vether-primary-light hover:underline"
                 >
                   {{ mode === 'login' ? t('login.toRegister') : t('login.toLogin') }}
@@ -254,6 +259,12 @@ const form = reactive({
   username: '',
   password: ''
 })
+
+const setMode = (next) => {
+  if (mode.value === next) return
+  mode.value = next
+  error.value = ''
+}
 
 const resetOpen = ref(false)
 
