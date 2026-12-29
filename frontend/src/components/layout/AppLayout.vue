@@ -1,6 +1,6 @@
 <template>
   <div class="relative h-[100dvh] overflow-hidden">
-    <ChartsBackground />
+    <ChartsBackground :collapsed="collapsed" />
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(5,7,13,0.6)_100%)]"></div>
 
     <div class="relative z-10 h-full">
@@ -20,7 +20,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader @toggle-mobile="mobileOpen = !mobileOpen" />
-          <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <slot />
           </main>
         </div>

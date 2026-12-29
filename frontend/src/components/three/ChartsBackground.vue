@@ -2,7 +2,8 @@
   <div ref="container" class="fixed inset-0 z-0 pointer-events-none"></div>
 
   <div
-    class="pointer-events-none fixed bottom-5 left-[280px] z-20 hidden items-center gap-3 rounded-xl border border-vether-border/70 bg-vether-bg/70 px-4 py-2 font-mono text-[11px] backdrop-blur-md sm:flex"
+    class="pointer-events-none fixed bottom-5 left-5 z-20 hidden items-center gap-3 rounded-xl border border-vether-border/70 bg-vether-bg/70 px-4 py-2 font-mono text-[11px] backdrop-blur-md sm:flex"
+    :class="collapsed ? 'lg:left-[100px]' : 'lg:left-[280px]'"
   >
     <span class="flex items-center gap-1.5">
       <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-vether-success"></span>
@@ -28,6 +29,13 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 
 const container = ref(null)
+
+defineProps({
+  collapsed: {
+    type: Boolean,
+    default: false,
+  },
+})
 
 const hud = ref({
   price: '1.0894',
@@ -57,6 +65,9 @@ let rafId = 0
 let onResizeHandler = null
 let onPointerMove = null
 let onPointerLeave = null
+let onContextLost = null
+let lowPower = false
+let reducedMotion = false
 
 const pointer = { x: 0, y: 0 }
 const smoothed = { x: 0, y: 0 }
@@ -658,8 +669,15 @@ const init = () => {
   camera.position.set(0, 8.5, getCameraDistance())
   camera.lookAt(0, 3.5, 0)
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  lowPower = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
+  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const dpr = Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2)
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: !lowPower,
+    powerPreference: lowPower ? 'default' : 'high-performance',
+  })
+  renderer.setPixelRatio(dpr)
   renderer.setSize(w, h)
   renderer.setClearColor(BG, 1)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -667,13 +685,23 @@ const init = () => {
   renderer.outputColorSpace = THREE.SRGBColorSpace
   container.value.appendChild(renderer.domElement)
 
-  composer = new EffectComposer(renderer)
-  composer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  composer.setSize(w, h)
-  composer.addPass(new RenderPass(scene, camera))
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.62, 0.55, 0.28)
-  composer.addPass(bloomPass)
-  composer.addPass(new OutputPass())
+  onContextLost = (event) => {
+    event.preventDefault()
+    disposed = true
+    cancelAnimationFrame(rafId)
+  }
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false)
+
+  // Bloom post-processing is skipped on phones/tablets to keep scrolling smooth
+  if (!lowPower) {
+    composer = new EffectComposer(renderer)
+    composer.setPixelRatio(dpr)
+    composer.setSize(w, h)
+    composer.addPass(new RenderPass(scene, camera))
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.62, 0.55, 0.28)
+    composer.addPass(bloomPass)
+    composer.addPass(new OutputPass())
+  }
 
   scene.add(new THREE.AmbientLight(0x3a4a6a, 0.85))
   const dirLight = new THREE.DirectionalLight(0xffffff, 0.8)
@@ -702,7 +730,7 @@ const init = () => {
   }
 
   const dustGeo = new THREE.BufferGeometry()
-  const dustCount = 420
+  const dustCount = lowPower ? 150 : 420
   const dustPositions = new Float32Array(dustCount * 3)
   const drand = mulberry32(777)
   for (let i = 0; i < dustCount; i++) {
@@ -733,23 +761,27 @@ const init = () => {
   window.addEventListener('pointerleave', onPointerLeave)
 
   onResizeHandler = () => {
-    if (!renderer || !camera || !composer) return
+    if (!renderer || !camera) return
     const nw = window.innerWidth
     const nh = window.innerHeight
     camera.aspect = nw / nh
     camera.position.z = getCameraDistance()
     camera.updateProjectionMatrix()
     renderer.setSize(nw, nh)
-    composer.setSize(nw, nh)
-    bloomPass.setSize(nw, nh)
+    composer?.setSize(nw, nh)
+    bloomPass?.setSize(nw, nh)
+    if (reducedMotion) renderFrame()
   }
   window.addEventListener('resize', onResizeHandler)
 
-  const animate = () => {
-    rafId = requestAnimationFrame(animate)
-
-    smoothed.x += (pointer.x - smoothed.x) * 0.06
-    smoothed.y += (pointer.y - smoothed.y) * 0.06
+  const renderFrame = () => {
+    if (reducedMotion) {
+      smoothed.x = 0
+      smoothed.y = 0
+    } else {
+      smoothed.x += (pointer.x - smoothed.x) * 0.06
+      smoothed.y += (pointer.y - smoothed.y) * 0.06
+    }
 
     chart.rotation.y = smoothed.x * 0.11
     chart.rotation.x = smoothed.y * 0.055
@@ -758,10 +790,27 @@ const init = () => {
     camera.position.y = 8.5 - smoothed.y * 1.1
     camera.lookAt(smoothed.x * 0.6, 3.5, 0)
 
-    composer.render()
+    if (composer) composer.render()
+    else renderer.render(scene, camera)
   }
 
-  animate()
+  if (reducedMotion) {
+    renderFrame()
+    return
+  }
+
+  let lastFrame = 0
+  const animate = (now = 0) => {
+    rafId = requestAnimationFrame(animate)
+    // Cap low-power devices at ~30 fps
+    if (lowPower) {
+      if (now - lastFrame < 32) return
+      lastFrame = now
+    }
+    renderFrame()
+  }
+
+  rafId = requestAnimationFrame(animate)
 }
 
 const cleanup = () => {
@@ -770,6 +819,9 @@ const cleanup = () => {
   if (onResizeHandler) window.removeEventListener('resize', onResizeHandler)
   if (onPointerMove) window.removeEventListener('pointermove', onPointerMove)
   if (onPointerLeave) window.removeEventListener('pointerleave', onPointerLeave)
+  if (renderer?.domElement && onContextLost) {
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
+  }
   if (labelsGroup) disposeObject(labelsGroup)
   if (headerSprite) disposeObject(headerSprite)
   if (scene) disposeObject(scene)
@@ -778,6 +830,13 @@ const cleanup = () => {
   renderer?.domElement?.remove()
 }
 
-onMounted(() => init())
+onMounted(() => {
+  try {
+    init()
+  } catch (error) {
+    console.warn('3D background disabled:', error)
+    cleanup()
+  }
+})
 onUnmounted(() => cleanup())
 </script>
