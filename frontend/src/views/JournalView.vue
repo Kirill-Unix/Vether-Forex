@@ -187,6 +187,17 @@
             </tbody>
           </table>
         </div>
+
+        <div v-if="hasMore" class="flex justify-center">
+          <button
+            type="button"
+            class="btn-secondary px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            :disabled="loadingMore"
+            @click="loadMore"
+          >
+            {{ loadingMore ? t('common.loading') : t('journal.loadMore') }}
+          </button>
+        </div>
       </template>
     </div>
 
@@ -301,9 +312,13 @@ import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 const { t, locale } = useI18n()
 const toast = useToast()
 
+const PAGE_SIZE = 50
+
 const trades = ref([])
 const loading = ref(true)
 const loadError = ref(false)
+const hasMore = ref(false)
+const loadingMore = ref(false)
 const showModal = ref(false)
 const saveError = ref('')
 const saving = ref(false)
@@ -455,13 +470,34 @@ const fetchTrades = async ({ silent = false } = {}) => {
     loadError.value = false
   }
   try {
-    const response = await api.get('/trades/')
-    trades.value = response.data || []
+    // Ask for one extra row to know whether there is another page
+    const response = await api.get('/trades/', { params: { skip: 0, limit: PAGE_SIZE + 1 } })
+    const data = response.data || []
+    hasMore.value = data.length > PAGE_SIZE
+    trades.value = data.slice(0, PAGE_SIZE)
   } catch (error) {
     console.error('Failed to fetch trades:', error)
     if (!silent) loadError.value = true
   } finally {
     if (!silent) loading.value = false
+  }
+}
+
+const loadMore = async () => {
+  if (loadingMore.value || !hasMore.value) return
+  loadingMore.value = true
+  try {
+    const response = await api.get('/trades/', {
+      params: { skip: trades.value.length, limit: PAGE_SIZE + 1 }
+    })
+    const data = response.data || []
+    hasMore.value = data.length > PAGE_SIZE
+    trades.value = [...trades.value, ...data.slice(0, PAGE_SIZE)]
+  } catch (error) {
+    console.error('Failed to load more trades:', error)
+    toast.error(t('common.loadError'))
+  } finally {
+    loadingMore.value = false
   }
 }
 
