@@ -6,7 +6,7 @@
         <p class="mt-1 text-sm text-vether-text-secondary sm:text-base">{{ t('pages.profile.subtitle') }}</p>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+      <div class="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 sm:gap-6">
         <div class="glass-card p-4 sm:p-6">
           <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold">
             <svg class="h-5 w-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
