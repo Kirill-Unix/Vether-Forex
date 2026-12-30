@@ -9,11 +9,15 @@ const ERROR_MAP = [
   [/^incorrect current password$/i, 'errors.wrongCurrentPassword'],
   [/^new password must be different from the current one$/i, 'errors.samePassword'],
   [/^password must be at least 8 characters long$/i, 'errors.passwordMin'],
-  [/^password must be at most 72 characters long$/i, 'errors.passwordMax'],
+  [/^password must be at most 72 bytes long$/i, 'errors.passwordMax'],
   [/^password must contain at least one lowercase letter$/i, 'errors.passwordLower'],
   [/^password must contain at least one uppercase letter$/i, 'errors.passwordUpper'],
   [/^password must contain at least one digit$/i, 'errors.passwordDigit'],
   [/^password must contain at least one special character$/i, 'errors.passwordSpecial'],
+  [/^could not validate credentials$/i, 'errors.sessionExpired'],
+  [/^(trade|note|skill|trading system) not found$/i, 'errors.notFound'],
+  [/^not found$/i, 'errors.notFound'],
+  [/^start_date must be before end_date$/i, 'stats.dateRangeError'],
 ]
 
 export const useApiError = () => {
@@ -29,11 +33,12 @@ export const useApiError = () => {
     if (typeof detail === 'string' && detail.trim()) {
       const text = detail.trim()
       const match = ERROR_MAP.find(([pattern]) => pattern.test(text))
-      return match ? t(match[1]) : text
+      // Never surface raw English backend strings in the localized UI
+      return match ? t(match[1]) : t('errors.generic')
     }
 
     if (error?.response) {
-      return t('errors.validation')
+      return t('errors.generic')
     }
 
     return t(fallbackKey)

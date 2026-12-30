@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr
 from datetime import datetime
 from typing import Optional
 
@@ -9,8 +9,9 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    # bcrypt only uses the first 72 bytes, so longer passwords are rejected explicitly
-    password: str = Field(max_length=72)
+    # Length/complexity (including the bcrypt 72-byte limit) is checked by
+    # validate_password_strength() in the route so every endpoint returns the same 400 detail.
+    password: str
 
 
 class UserResponse(UserBase):
@@ -43,7 +44,7 @@ class ResetPasswordRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
-    new_password: str = Field(max_length=72)
+    new_password: str
 
 
 class MessageResponse(BaseModel):

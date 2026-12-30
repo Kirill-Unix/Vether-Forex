@@ -1,9 +1,15 @@
 import { reactive } from 'vue'
 
 const toasts = reactive([])
+const timers = new Map()
 let nextId = 1
 
 const dismiss = (id) => {
+  const timer = timers.get(id)
+  if (timer) {
+    clearTimeout(timer)
+    timers.delete(id)
+  }
   const index = toasts.findIndex((toast) => toast.id === id)
   if (index !== -1) toasts.splice(index, 1)
 }
@@ -11,7 +17,12 @@ const dismiss = (id) => {
 const push = (type, message, timeout = 3200) => {
   const id = nextId++
   toasts.push({ id, type, message })
-  if (timeout) setTimeout(() => dismiss(id), timeout)
+  if (timeout) {
+    timers.set(
+      id,
+      setTimeout(() => dismiss(id), timeout)
+    )
+  }
   return id
 }
 
