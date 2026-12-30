@@ -150,7 +150,7 @@ def build_report(scan: dict) -> str:
     files = scan.get("files") or []
     added_lines = scan.get("added_lines") or 0
     base = scan.get("base") or "working tree"
-    verdict = "❌ CHANGES REQUESTED" if findings else "✅ CLEAN"
+    verdict = "CHANGES REQUESTED" if findings else "CLEAN"
     lines = [
         MARKER,
         "",
