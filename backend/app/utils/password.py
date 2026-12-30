@@ -5,7 +5,7 @@ PASSWORD_MAX_BYTES = 72
 SPECIAL_CHARACTERS = set(string.punctuation)
 
 
-def validate_password_strength(password: str) -> str:
+def validate_password_strength(password: str) -> None:
     if len(password) < PASSWORD_MIN_LENGTH:
         raise ValueError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters long")
     if len(password.encode("utf-8")) > PASSWORD_MAX_BYTES:
@@ -18,4 +18,3 @@ def validate_password_strength(password: str) -> str:
         raise ValueError("Password must contain at least one digit")
     if not any(ch in SPECIAL_CHARACTERS for ch in password):
         raise ValueError("Password must contain at least one special character")
-    return password

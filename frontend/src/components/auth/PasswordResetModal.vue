@@ -87,8 +87,8 @@
               v-model="form.password"
               type="password"
               required
-              minlength="8"
-              maxlength="72"
+              :minlength="PASSWORD_MIN_LENGTH"
+              :maxlength="PASSWORD_MAX_BYTES"
               autocomplete="new-password"
               class="input-field font-mono sm:text-sm"
             />
@@ -103,8 +103,8 @@
               v-model="form.confirm"
               type="password"
               required
-              minlength="8"
-              maxlength="72"
+              :minlength="PASSWORD_MIN_LENGTH"
+              :maxlength="PASSWORD_MAX_BYTES"
               autocomplete="new-password"
               class="input-field font-mono sm:text-sm"
             />
@@ -160,12 +160,12 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { reactive, ref, watch, nextTick } from 'vue'
 import api from '../../api'
 import { useI18n } from '../../i18n'
 import { useApiError } from '../../utils/apiError'
-import { passwordErrorKey } from '../../utils/password'
-import { useFocusTrap } from '../../composables/useFocusTrap'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordErrorKey } from '../../utils/password'
+import { focusFirstIn, useFocusTrap } from '../../composables/useFocusTrap'
 import { useScrollLock } from '../../composables/useScrollLock'
 
 const props = defineProps({
@@ -182,15 +182,8 @@ const apiError = useApiError()
 
 const dialogRef = ref(null)
 
-useFocusTrap(dialogRef, () => true)
+useFocusTrap(dialogRef, () => true, () => emit('close'))
 useScrollLock(() => true)
-
-const onKeydown = (event) => {
-  if (event.key === 'Escape') emit('close')
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 const step = ref('request')
 const error = ref('')
@@ -206,13 +199,7 @@ const errorText = (err) => apiError(err, 'reset.error')
 
 watch(step, async () => {
   await nextTick()
-  const root = dialogRef.value
-  if (!root) return
-  const target =
-    root.querySelector('[data-autofocus]') ||
-    root.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])') ||
-    root.querySelector('button:not([disabled])')
-  target?.focus?.()
+  focusFirstIn(dialogRef.value)
 })
 
 const submitRequest = async () => {

@@ -215,7 +215,7 @@
     <div
       v-if="showModal"
       class="fixed inset-0 z-50 flex touch-none items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
-      @click.self="closeModal"
+      @click.self="!saving && closeModal()"
     >
       <div
         ref="formRef"
@@ -332,7 +332,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import EmptyState from '../components/common/EmptyState.vue'
@@ -341,6 +341,7 @@ import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import { useScrollLock } from '../composables/useScrollLock'
+import { useDeleteConfirm } from '../composables/useDeleteConfirm'
 import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 
 const { t, locale } = useI18n()
@@ -357,8 +358,6 @@ const showModal = ref(false)
 const saveError = ref('')
 const saving = ref(false)
 const editingTrade = ref(null)
-const pendingDelete = ref(null)
-const deleting = ref(false)
 
 const todayISO = () => {
   const now = new Date()
@@ -382,12 +381,35 @@ const createEmptyTrade = () => ({
   notes: ''
 })
 
+const tradeToForm = (trade) => ({
+  pair: trade.pair || '',
+  direction: trade.direction || 'LONG',
+  entry_price: trade.entry_price ?? 0,
+  exit_price: trade.exit_price ?? null,
+  stop_loss: trade.stop_loss ?? null,
+  take_profit: trade.take_profit ?? null,
+  lot_size: trade.lot_size ?? null,
+  profit_loss: trade.profit_loss ?? null,
+  entry_date: (trade.entry_date || '').slice(0, 10),
+  exit_date: (trade.exit_date || '').slice(0, 10),
+  status: trade.status || 'open',
+  notes: trade.notes || ''
+})
+
 const newTrade = ref(createEmptyTrade())
 const statusTouched = ref(false)
 
 const formRef = ref(null)
-useFocusTrap(formRef, () => showModal.value)
+useFocusTrap(formRef, () => showModal.value, () => {
+  if (!saving.value) closeModal()
+})
 useScrollLock(() => showModal.value)
+
+const { pendingDelete, deleting, askDelete, cancelDelete, confirmDelete } = useDeleteConfirm({
+  remove: (trade) => api.delete(`/trades/${trade.id}`),
+  successMessage: () => t('journal.deleted'),
+  onDeleted: () => fetchTrades({ silent: true }),
+})
 
 const openModal = () => {
   editingTrade.value = null
@@ -401,20 +423,7 @@ const openEdit = (trade) => {
   editingTrade.value = trade
   saveError.value = ''
   statusTouched.value = false
-  newTrade.value = {
-    pair: trade.pair || '',
-    direction: trade.direction || 'LONG',
-    entry_price: trade.entry_price ?? 0,
-    exit_price: trade.exit_price ?? null,
-    stop_loss: trade.stop_loss ?? null,
-    take_profit: trade.take_profit ?? null,
-    lot_size: trade.lot_size ?? null,
-    profit_loss: trade.profit_loss ?? null,
-    entry_date: (trade.entry_date || '').slice(0, 10),
-    exit_date: (trade.exit_date || '').slice(0, 10),
-    status: trade.status || 'open',
-    notes: trade.notes || ''
-  }
+  newTrade.value = tradeToForm(trade)
   showModal.value = true
 }
 
@@ -427,18 +436,6 @@ const closeModal = () => {
 const deleteConfirmText = computed(() =>
   t('journal.deleteConfirmText', { pair: pendingDelete.value?.pair || '' })
 )
-
-const askDelete = (trade) => {
-  pendingDelete.value = trade
-}
-
-const cancelDelete = () => {
-  if (!deleting.value) pendingDelete.value = null
-}
-
-const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
-}
 
 const statusClass = (status) => {
   const classes = {
@@ -465,42 +462,47 @@ const toNumberOrNull = (value) => {
   return Number.isFinite(num) ? num : null
 }
 
+const resolveOutcome = (profitLoss) => {
+  if (profitLoss === null) return null
+  if (profitLoss > 0) return 'win'
+  if (profitLoss < 0) return 'loss'
+  return 'breakeven'
+}
+
+const resolveTradeStatus = ({ exitPrice, profitLoss }) => {
+  if (statusTouched.value) return newTrade.value.status
+  const originalStatus = editingTrade.value?.status
+  if (originalStatus && originalStatus !== 'open') return originalStatus
+  return exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
+}
+
+const buildTradePayload = () => {
+  const form = newTrade.value
+  const exitPrice = toNumberOrNull(form.exit_price)
+  const profitLoss = toNumberOrNull(form.profit_loss)
+  const payload = {
+    pair: form.pair,
+    direction: form.direction,
+    entry_price: form.entry_price,
+    exit_price: exitPrice,
+    stop_loss: toNumberOrNull(form.stop_loss),
+    take_profit: toNumberOrNull(form.take_profit),
+    lot_size: toNumberOrNull(form.lot_size),
+    profit_loss: profitLoss,
+    outcome: resolveOutcome(profitLoss),
+    status: resolveTradeStatus({ exitPrice, profitLoss }),
+    notes: form.notes
+  }
+  if (form.entry_date) payload.entry_date = form.entry_date
+  if (form.exit_date) payload.exit_date = form.exit_date
+  return payload
+}
+
 const handleSubmit = async () => {
   saveError.value = ''
   saving.value = true
   try {
-    const exitPrice = toNumberOrNull(newTrade.value.exit_price)
-    const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
-    const autoStatus = exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
-    let status = newTrade.value.status
-    if (!statusTouched.value) {
-      if (editingTrade.value && editingTrade.value.status && editingTrade.value.status !== 'open') {
-        status = editingTrade.value.status
-      } else {
-        status = autoStatus
-      }
-    }
-    const outcome = profitLoss === null ? null : profitLoss > 0 ? 'win' : profitLoss < 0 ? 'loss' : 'breakeven'
-    const payload = {
-      pair: newTrade.value.pair,
-      direction: newTrade.value.direction,
-      entry_price: newTrade.value.entry_price,
-      exit_price: exitPrice,
-      stop_loss: toNumberOrNull(newTrade.value.stop_loss),
-      take_profit: toNumberOrNull(newTrade.value.take_profit),
-      lot_size: toNumberOrNull(newTrade.value.lot_size),
-      profit_loss: profitLoss,
-      outcome,
-      status,
-      notes: newTrade.value.notes
-    }
-    if (newTrade.value.entry_date) {
-      payload.entry_date = `${newTrade.value.entry_date}T00:00:00`
-    }
-    if (newTrade.value.exit_date) {
-      payload.exit_date = `${newTrade.value.exit_date}T00:00:00`
-    }
-
+    const payload = buildTradePayload()
     if (editingTrade.value) {
       await api.put(`/trades/${editingTrade.value.id}`, payload)
       toast.success(t('journal.saved'))
@@ -512,26 +514,9 @@ const handleSubmit = async () => {
     newTrade.value = createEmptyTrade()
     fetchTrades({ silent: true })
   } catch (error) {
-    console.error('Failed to save trade:', error)
     saveError.value = t('common.saveError')
   } finally {
     saving.value = false
-  }
-}
-
-const confirmDelete = async () => {
-  if (!pendingDelete.value) return
-  deleting.value = true
-  try {
-    await api.delete(`/trades/${pendingDelete.value.id}`)
-    pendingDelete.value = null
-    toast.success(t('journal.deleted'))
-    fetchTrades({ silent: true })
-  } catch (error) {
-    console.error('Failed to delete trade:', error)
-    toast.error(t('common.deleteError'))
-  } finally {
-    deleting.value = false
   }
 }
 
@@ -574,10 +559,5 @@ const loadMore = async () => {
 
 onMounted(() => {
   fetchTrades()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
 })
 </script>

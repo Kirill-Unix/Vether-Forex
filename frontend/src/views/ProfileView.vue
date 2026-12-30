@@ -35,17 +35,17 @@
             <svg class="h-5 w-5 text-vether-primary-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
-            {{ t('profile.changePassword') }}
+            {{ t('profile.security') }}
           </h3>
           <form @submit.prevent="handleSubmit" class="space-y-4">
             <div>
               <label for="current-password" class="mb-2 block text-sm font-medium">{{ t('profile.currentPassword') }}</label>
               <input
                 id="current-password"
-                v-model="form.current"
+                v-model="form.currentPassword"
                 type="password"
                 required
-                maxlength="72"
+                :maxlength="PASSWORD_MAX_BYTES"
                 autocomplete="current-password"
                 class="input-field font-mono sm:text-sm"
               />
@@ -54,11 +54,11 @@
               <label for="new-password" class="mb-2 block text-sm font-medium">{{ t('profile.newPassword') }}</label>
               <input
                 id="new-password"
-                v-model="form.next"
+                v-model="form.newPassword"
                 type="password"
                 required
-                minlength="8"
-                maxlength="72"
+                :minlength="PASSWORD_MIN_LENGTH"
+                :maxlength="PASSWORD_MAX_BYTES"
                 autocomplete="new-password"
                 class="input-field font-mono sm:text-sm"
               />
@@ -68,11 +68,11 @@
               <label for="confirm-password" class="mb-2 block text-sm font-medium">{{ t('profile.confirmPassword') }}</label>
               <input
                 id="confirm-password"
-                v-model="form.confirm"
+                v-model="form.confirmPassword"
                 type="password"
                 required
-                minlength="8"
-                maxlength="72"
+                :minlength="PASSWORD_MIN_LENGTH"
+                :maxlength="PASSWORD_MAX_BYTES"
                 autocomplete="new-password"
                 class="input-field font-mono sm:text-sm"
               />
@@ -101,58 +101,55 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
 import { useApiError } from '../utils/apiError'
-import { passwordErrorKey } from '../utils/password'
-import { toDateLocale } from '../utils/format'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordErrorKey } from '../utils/password'
+import { formatDate } from '../utils/format'
 
 const authStore = useAuthStore()
 const { t, locale } = useI18n()
 const toast = useToast()
 const apiError = useApiError()
 
-const form = reactive({ current: '', next: '', confirm: '' })
+const form = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
 const saving = ref(false)
 const error = ref('')
 
-const memberSince = computed(() => {
-  const raw = authStore.user?.created_at
-  if (!raw) return '—'
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleDateString(toDateLocale(locale.value), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-})
+const memberSince = computed(
+  () =>
+    formatDate(authStore.user?.created_at, locale.value, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }) || '—'
+)
 
 const handleSubmit = async () => {
   error.value = ''
-  if (!form.current || !form.next || !form.confirm) {
+  if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
     error.value = t('profile.fillAll')
     return
   }
-  const passwordError = passwordErrorKey(form.next)
+  const passwordError = passwordErrorKey(form.newPassword)
   if (passwordError) {
     error.value = t(passwordError)
     return
   }
-  if (form.next !== form.confirm) {
+  if (form.newPassword !== form.confirmPassword) {
     error.value = t('profile.mismatch')
     return
   }
 
   saving.value = true
   try {
-    await authStore.changePassword(form.current, form.next)
-    form.current = ''
-    form.next = ''
-    form.confirm = ''
+    await authStore.changePassword(form.currentPassword, form.newPassword)
+    form.currentPassword = ''
+    form.newPassword = ''
+    form.confirmPassword = ''
     toast.success(t('profile.success'))
   } catch (err) {
     error.value = apiError(err)
@@ -160,8 +157,4 @@ const handleSubmit = async () => {
     saving.value = false
   }
 }
-
-onMounted(() => {
-  if (authStore.token && !authStore.user) authStore.fetchUser()
-})
 </script>

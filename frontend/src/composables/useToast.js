@@ -1,5 +1,7 @@
 import { reactive } from 'vue'
 
+export const DEFAULT_TOAST_TIMEOUT_MS = 3200
+
 const toasts = reactive([])
 const timers = new Map()
 let nextId = 1
@@ -14,7 +16,7 @@ const dismiss = (id) => {
   if (index !== -1) toasts.splice(index, 1)
 }
 
-const push = (type, message, timeout = 3200) => {
+const push = (type, message, timeout = DEFAULT_TOAST_TIMEOUT_MS) => {
   const id = nextId++
   toasts.push({ id, type, message })
   if (timeout) {

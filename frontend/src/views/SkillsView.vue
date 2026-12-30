@@ -178,7 +178,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import EmptyState from '../components/common/EmptyState.vue'
@@ -187,19 +187,16 @@ import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import { useScrollLock } from '../composables/useScrollLock'
+import { useDeleteConfirm } from '../composables/useDeleteConfirm'
+import { useFetchList } from '../composables/useFetchList'
 
 const { t } = useI18n()
 const toast = useToast()
 
-const skills = ref([])
-const loading = ref(true)
-const loadError = ref(false)
 const showModal = ref(false)
 const editingSkill = ref(null)
 const saveError = ref('')
 const saving = ref(false)
-const pendingDelete = ref(null)
-const deleting = ref(false)
 
 const createEmptySkill = () => ({
   name: '',
@@ -212,8 +209,21 @@ const createEmptySkill = () => ({
 const form = ref(createEmptySkill())
 const formRef = ref(null)
 
-useFocusTrap(formRef, () => showModal.value)
+useFocusTrap(formRef, () => showModal.value, () => {
+  if (!saving.value) closeModal()
+})
 useScrollLock(() => showModal.value)
+
+const { items: skills, loading, loadError, load: fetchSkills } = useFetchList(async () => {
+  const response = await api.get('/skills/')
+  return response.data
+})
+
+const { pendingDelete, deleting, askDelete, cancelDelete, confirmDelete } = useDeleteConfirm({
+  remove: (skill) => api.delete(`/skills/${skill.id}`),
+  successMessage: () => t('common.deleted'),
+  onDeleted: () => fetchSkills({ silent: true }),
+})
 
 const categoryMap = {
   technical: 'skills.catTechnical',
@@ -255,10 +265,6 @@ const closeModal = () => {
   form.value = createEmptySkill()
 }
 
-const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
-}
-
 const handleSubmit = async () => {
   saveError.value = ''
   saving.value = true
@@ -286,53 +292,7 @@ const handleSubmit = async () => {
   }
 }
 
-const askDelete = (skill) => {
-  pendingDelete.value = skill
-}
-
-const cancelDelete = () => {
-  if (!deleting.value) pendingDelete.value = null
-}
-
-const confirmDelete = async () => {
-  if (!pendingDelete.value) return
-  deleting.value = true
-  try {
-    await api.delete(`/skills/${pendingDelete.value.id}`)
-    pendingDelete.value = null
-    toast.success(t('common.deleted'))
-    fetchSkills({ silent: true })
-  } catch (error) {
-    console.error('Failed to delete skill:', error)
-    toast.error(t('common.deleteError'))
-  } finally {
-    deleting.value = false
-  }
-}
-
-const fetchSkills = async ({ silent = false } = {}) => {
-  if (!silent) {
-    loading.value = true
-    loadError.value = false
-  }
-  try {
-    const response = await api.get('/skills/')
-    skills.value = response.data || []
-  } catch (error) {
-    console.error('Failed to fetch skills:', error)
-    if (!silent) loadError.value = true
-    else toast.error(t('common.refreshError'))
-  } finally {
-    if (!silent) loading.value = false
-  }
-}
-
 onMounted(() => {
   fetchSkills()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
 })
 </script>

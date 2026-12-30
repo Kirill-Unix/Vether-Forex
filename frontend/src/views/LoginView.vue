@@ -141,8 +141,8 @@
                     v-model="form.password"
                     type="password"
                     required
-                    :minlength="mode === 'register' ? 8 : undefined"
-                    maxlength="72"
+                    :minlength="mode === 'register' ? PASSWORD_MIN_LENGTH : undefined"
+                    :maxlength="PASSWORD_MAX_BYTES"
                     :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
                     class="input-field font-mono sm:text-sm"
                   />
@@ -247,7 +247,7 @@ import TradingScene3D from '../components/three/TradingScene3D.vue'
 import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
 import PasswordResetModal from '../components/auth/PasswordResetModal.vue'
 import { useApiError } from '../utils/apiError'
-import { passwordErrorKey } from '../utils/password'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordErrorKey } from '../utils/password'
 
 const route = useRoute()
 const router = useRouter()

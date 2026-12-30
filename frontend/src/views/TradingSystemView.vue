@@ -16,17 +16,6 @@
         </button>
       </div>
 
-      <div
-        v-if="notice"
-        class="flex items-start gap-2 rounded-xl border px-4 py-3 text-sm"
-        :class="notice.type === 'success'
-          ? 'border-vether-success/40 bg-vether-success/10 text-vether-success'
-          : 'border-vether-accent/40 bg-vether-accent/10 text-vether-accent'"
-        role="status"
-      >
-        <span>{{ notice.text }}</span>
-      </div>
-
       <div v-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
         <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
         <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchTradingSystem()">
@@ -143,27 +132,19 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 
 const { t } = useI18n()
+const toast = useToast()
 
 const systemId = ref(null)
-const notice = ref(null)
 const loading = ref(true)
 const loadError = ref(false)
 const saving = ref(false)
-let noticeTimer = null
-
-const showNotice = (type, text) => {
-  notice.value = { type, text }
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => {
-    notice.value = null
-  }, 3500)
-}
 
 const system = ref({
   title: '',
@@ -185,10 +166,9 @@ const handleSave = async () => {
       const response = await api.post('/trading-systems/', system.value)
       systemId.value = response.data.id
     }
-    showNotice('success', t('system.savedAlert'))
+    toast.success(t('system.savedAlert'))
   } catch (error) {
-    console.error('Failed to save:', error)
-    showNotice('error', t('system.saveErrorAlert'))
+    toast.error(t('system.saveErrorAlert'))
   } finally {
     saving.value = false
   }
@@ -205,7 +185,6 @@ const fetchTradingSystem = async () => {
       systemId.value = data[0].id
     }
   } catch (error) {
-    console.error('Failed to fetch:', error)
     loadError.value = true
   } finally {
     loading.value = false
@@ -214,9 +193,5 @@ const fetchTradingSystem = async () => {
 
 onMounted(() => {
   fetchTradingSystem()
-})
-
-onUnmounted(() => {
-  clearTimeout(noticeTimer)
 })
 </script>

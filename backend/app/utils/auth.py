@@ -9,13 +9,14 @@ from app.config import settings
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import TokenData
+from app.utils.password import PASSWORD_MAX_BYTES
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        password_bytes = plain_password.encode("utf-8")[:72]
+        password_bytes = plain_password.encode("utf-8")[:PASSWORD_MAX_BYTES]
         return bcrypt.checkpw(password_bytes, hashed_password.encode("utf-8"))
     except Exception:
         return False
@@ -23,8 +24,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def get_password_hash(password: str) -> str:
     password_bytes = password.encode("utf-8")
-    if len(password_bytes) > 72:
-        raise ValueError("Password must be at most 72 bytes long")
+    if len(password_bytes) > PASSWORD_MAX_BYTES:
+        raise ValueError(f"Password must be at most {PASSWORD_MAX_BYTES} bytes long")
     hashed = bcrypt.hashpw(password_bytes, bcrypt.gensalt(rounds=10))
     return hashed.decode("utf-8")
 

@@ -52,7 +52,7 @@
         <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-vether-text-secondary">
           <span class="uppercase tracking-wider">{{ t('stats.period') }}:</span>
           <span class="font-mono text-vether-text">{{ periodLabel }}</span>
-          <span v-if="loading" class="text-vether-primary-light">{{ t('login.loading') }}</span>
+          <span v-if="loading" class="text-vether-primary-light">{{ t('common.loading') }}</span>
         </div>
       </div>
 
@@ -114,7 +114,7 @@
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
         </svg>
-        {{ t('login.loading') }}
+        {{ t('common.loading') }}
       </div>
 
       <div v-else-if="isEmpty" class="glass-card">
@@ -499,7 +499,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
 import EmptyState from '../components/common/EmptyState.vue'
@@ -545,6 +545,13 @@ const appliedRange = ref({ start: null, end: null })
 const activePreset = ref('all')
 const filters = ref({ month: '', from: '', to: '' })
 const dateError = ref('')
+
+watch(
+  () => [filters.value.from, filters.value.to],
+  () => {
+    dateError.value = ''
+  }
+)
 const selectedIndex = ref(null)
 
 const presets = [
@@ -805,7 +812,6 @@ const fetchDetailed = async (start = null, end = null) => {
     detailed.value = emptyDetailed()
     selectedIndex.value = null
     loadError.value = true
-    console.error('Failed to fetch detailed statistics:', error)
   } finally {
     if (seq === statsRequestSeq) loading.value = false
   }

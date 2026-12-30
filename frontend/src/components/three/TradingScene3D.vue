@@ -2075,7 +2075,7 @@ const init = () => {
 
   onContextLost = (event) => {
     event.preventDefault()
-    if (rafId) cancelAnimationFrame(rafId)
+    cleanup()
   }
   renderer.domElement.addEventListener('webglcontextlost', onContextLost, false)
 

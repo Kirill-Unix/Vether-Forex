@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from '../../i18n'
 import { useFocusTrap } from '../../composables/useFocusTrap'
 import { useScrollLock } from '../../composables/useScrollLock'
@@ -82,13 +82,8 @@ const { t } = useI18n()
 
 const dialogRef = ref(null)
 
-useFocusTrap(dialogRef, () => props.open)
+useFocusTrap(dialogRef, () => props.open, () => {
+  if (!props.loading) emit('cancel')
+})
 useScrollLock(() => props.open)
-
-const onKeydown = (event) => {
-  if (event.key === 'Escape' && props.open && !props.loading) emit('cancel')
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>

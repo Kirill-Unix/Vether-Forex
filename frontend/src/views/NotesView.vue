@@ -182,7 +182,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import EmptyState from '../components/common/EmptyState.vue'
@@ -191,19 +191,16 @@ import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import { useScrollLock } from '../composables/useScrollLock'
+import { useDeleteConfirm } from '../composables/useDeleteConfirm'
+import { useFetchList } from '../composables/useFetchList'
 
 const { t, locale } = useI18n()
 const toast = useToast()
 
-const notes = ref([])
-const loading = ref(true)
-const loadError = ref(false)
 const showModal = ref(false)
 const editingNote = ref(null)
 const saveError = ref('')
 const saving = ref(false)
-const pendingDelete = ref(null)
-const deleting = ref(false)
 
 const createEmptyForm = () => ({
   title: '',
@@ -216,8 +213,21 @@ const createEmptyForm = () => ({
 const form = ref(createEmptyForm())
 const formRef = ref(null)
 
-useFocusTrap(formRef, () => showModal.value)
+useFocusTrap(formRef, () => showModal.value, () => {
+  if (!saving.value) closeModal()
+})
 useScrollLock(() => showModal.value)
+
+const { items: notes, loading, loadError, load: fetchNotes } = useFetchList(async () => {
+  const response = await api.get('/notes/')
+  return response.data
+})
+
+const { pendingDelete, deleting, askDelete, cancelDelete, confirmDelete } = useDeleteConfirm({
+  remove: (note) => api.delete(`/notes/${note.id}`),
+  successMessage: () => t('common.deleted'),
+  onDeleted: () => fetchNotes({ silent: true }),
+})
 
 const categoryMap = {
   general: 'notes.catGeneral',
@@ -250,10 +260,6 @@ const closeModal = () => {
   editingNote.value = null
   saveError.value = ''
   form.value = createEmptyForm()
-}
-
-const onKeydown = (event) => {
-  if (event.key === 'Escape' && showModal.value && !saving.value) closeModal()
 }
 
 const noteTags = (note) => {
@@ -291,59 +297,13 @@ const handleSubmit = async () => {
   }
 }
 
-const askDelete = (note) => {
-  pendingDelete.value = note
-}
-
-const cancelDelete = () => {
-  if (!deleting.value) pendingDelete.value = null
-}
-
-const confirmDelete = async () => {
-  if (!pendingDelete.value) return
-  deleting.value = true
-  try {
-    await api.delete(`/notes/${pendingDelete.value.id}`)
-    pendingDelete.value = null
-    toast.success(t('common.deleted'))
-    fetchNotes({ silent: true })
-  } catch (error) {
-    console.error('Failed to delete note:', error)
-    toast.error(t('common.deleteError'))
-  } finally {
-    deleting.value = false
-  }
-}
-
 const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
 
 const formatDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString(dateLocale.value, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-const fetchNotes = async ({ silent = false } = {}) => {
-  if (!silent) {
-    loading.value = true
-    loadError.value = false
-  }
-  try {
-    const response = await api.get('/notes/')
-    notes.value = response.data || []
-  } catch (error) {
-    console.error('Failed to fetch notes:', error)
-    if (!silent) loadError.value = true
-    else toast.error(t('common.refreshError'))
-  } finally {
-    if (!silent) loading.value = false
-  }
-}
-
 onMounted(() => {
   fetchNotes()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
 })
 </script>

@@ -9,13 +9,28 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',')
 
-const getFocusable = (root) =>
-  [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+const FIELD_SELECTOR =
+  'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
 
-export const useFocusTrap = (containerRef, isActive) => {
+const getFocusable = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+
+export const focusFirstIn = (root) => {
+  if (!root) return
+  const target =
+    root.querySelector('[data-autofocus]') ||
+    root.querySelector(FIELD_SELECTOR) ||
+    getFocusable(root)[0]
+  target?.focus?.()
+}
+
+export const useFocusTrap = (containerRef, isActive, onEscape) => {
   let previous = null
 
   const onKeydown = (event) => {
+    if (event.key === 'Escape') {
+      onEscape?.()
+      return
+    }
     if (event.key !== 'Tab') return
     const root = containerRef.value
     if (!root) return
@@ -55,10 +70,7 @@ export const useFocusTrap = (containerRef, isActive) => {
         previous = document.activeElement
         document.addEventListener('keydown', onKeydown, true)
         await nextTick()
-        const root = containerRef.value
-        if (!root) return
-        const target = root.querySelector('[data-autofocus]') || getFocusable(root)[0]
-        target?.focus?.()
+        focusFirstIn(containerRef.value)
       } else {
         document.removeEventListener('keydown', onKeydown, true)
         restoreFocus()
