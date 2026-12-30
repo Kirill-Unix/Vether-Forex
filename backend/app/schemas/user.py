@@ -49,3 +49,8 @@ class ChangePasswordRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class ChangePasswordResponse(MessageResponse):
+    access_token: str
+    token_type: str = "bearer"

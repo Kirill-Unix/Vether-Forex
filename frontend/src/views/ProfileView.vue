@@ -103,7 +103,6 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
-import api from '../api'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
@@ -150,10 +149,7 @@ const handleSubmit = async () => {
 
   saving.value = true
   try {
-    await api.post('/auth/change-password', {
-      current_password: form.current,
-      new_password: form.next,
-    })
+    await authStore.changePassword(form.current, form.next)
     form.current = ''
     form.next = ''
     form.confirm = ''

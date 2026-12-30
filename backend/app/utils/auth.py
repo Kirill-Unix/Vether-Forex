@@ -43,6 +43,12 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 
+def create_user_access_token(user: User) -> str:
+    return create_access_token(
+        {"sub": str(user.id), "ver": user.token_version or 0}
+    )
+
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
@@ -59,11 +65,12 @@ async def get_current_user(
         if sub is None:
             raise credentials_exception
         token_data = TokenData(user_id=int(sub))
+        token_version = int(payload.get("ver", 0))
     except (JWTError, ValueError):
         raise credentials_exception
 
     user = db.query(User).filter(User.id == token_data.user_id).first()
-    if user is None:
+    if user is None or (user.token_version or 0) != token_version:
         raise credentials_exception
 
     return user

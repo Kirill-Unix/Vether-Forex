@@ -15,6 +15,7 @@ from app.models.password_reset import PasswordResetCode
 from app.models.user import User
 from app.schemas.user import (
     ChangePasswordRequest,
+    ChangePasswordResponse,
     ForgotPasswordRequest,
     MessageResponse,
     ResetPasswordRequest,
@@ -24,7 +25,7 @@ from app.schemas.user import (
 )
 from app.tasks.email import send_password_reset_email
 from app.utils.auth import (
-    create_access_token,
+    create_user_access_token,
     get_current_user,
     get_password_hash,
     verify_password,
@@ -120,10 +121,7 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    access_token = create_access_token(
-        data={"sub": str(user.id)},
-        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-    )
+    access_token = create_user_access_token(user)
     return {"access_token": access_token, "token_type": "bearer"}
 
 
@@ -182,6 +180,7 @@ async def reset_password(
         raise HTTPException(status_code=400, detail="Invalid or expired code")
 
     user.hashed_password = get_password_hash(payload.new_password)
+    user.token_version = (user.token_version or 0) + 1
     reset_code.used_at = now
     db.flush()
     invalidate_reset_codes(db, user.id, now)
@@ -190,7 +189,7 @@ async def reset_password(
     return {"message": "Password has been reset successfully"}
 
 
-@router.post("/change-password", response_model=MessageResponse)
+@router.post("/change-password", response_model=ChangePasswordResponse)
 async def change_password(
     payload: ChangePasswordRequest,
     db: Session = Depends(get_db),
@@ -208,9 +207,14 @@ async def change_password(
         )
 
     current_user.hashed_password = get_password_hash(payload.new_password)
+    current_user.token_version = (current_user.token_version or 0) + 1
     db.commit()
 
-    return {"message": "Password changed successfully"}
+    return {
+        "message": "Password changed successfully",
+        "access_token": create_user_access_token(current_user),
+        "token_type": "bearer",
+    }
 
 
 @router.get("/me", response_model=UserResponse)

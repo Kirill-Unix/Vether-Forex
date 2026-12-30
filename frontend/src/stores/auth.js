@@ -44,6 +44,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const changePassword = async (currentPassword, newPassword) => {
+    const response = await api.post('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    })
+    if (response.data?.access_token) {
+      token.value = response.data.access_token
+      localStorage.setItem('token', response.data.access_token)
+    }
+    return response.data
+  }
+
   const fetchUser = async () => {
     try {
       const response = await api.get('/auth/me')
@@ -66,6 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     login,
     register,
+    changePassword,
     fetchUser,
     logout
   }
