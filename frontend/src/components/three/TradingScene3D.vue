@@ -2259,7 +2259,19 @@ const cleanup = () => {
   })
   composer?.dispose?.()
   renderer?.dispose()
+  // Release the WebGL context right away; dispose() alone can leave it alive and
+  // repeated route switches can exhaust the browser's context limit
+  renderer?.forceContextLoss?.()
   renderer?.domElement?.remove()
+  renderer = null
+  composer = null
+  bloomPass = null
+  scene = null
+  camera = null
+  clock = null
+  particles = null
+  particleGeo = null
+  particleSpeeds = null
 }
 
 onMounted(() => {

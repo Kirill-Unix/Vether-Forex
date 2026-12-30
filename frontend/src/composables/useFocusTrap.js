@@ -43,6 +43,13 @@ export const useFocusTrap = (containerRef, isActive) => {
     }
   }
 
+  const restoreFocus = () => {
+    if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+      previous.focus()
+    }
+    previous = null
+  }
+
   watch(
     isActive,
     async (active) => {
@@ -56,10 +63,7 @@ export const useFocusTrap = (containerRef, isActive) => {
         target?.focus?.()
       } else {
         document.removeEventListener('keydown', onKeydown, true)
-        if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
-          previous.focus()
-        }
-        previous = null
+        restoreFocus()
       }
     },
     { immediate: true, flush: 'post' }
@@ -67,5 +71,7 @@ export const useFocusTrap = (containerRef, isActive) => {
 
   onBeforeUnmount(() => {
     document.removeEventListener('keydown', onKeydown, true)
+    // Restore focus when the host element is removed while the trap is still active (e.g. v-if modals)
+    restoreFocus()
   })
 }

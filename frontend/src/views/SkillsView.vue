@@ -323,6 +323,7 @@ const fetchSkills = async ({ silent = false } = {}) => {
   } catch (error) {
     console.error('Failed to fetch skills:', error)
     if (!silent) loadError.value = true
+    else toast.error(t('common.refreshError'))
   } finally {
     if (!silent) loading.value = false
   }

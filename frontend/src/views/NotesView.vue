@@ -334,6 +334,7 @@ const fetchNotes = async ({ silent = false } = {}) => {
   } catch (error) {
     console.error('Failed to fetch notes:', error)
     if (!silent) loadError.value = true
+    else toast.error(t('common.refreshError'))
   } finally {
     if (!silent) loading.value = false
   }

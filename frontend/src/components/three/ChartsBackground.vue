@@ -299,17 +299,6 @@ const buildChart = () => {
 
   const lastUp = last.close >= last.open
   const lastPrice = priceAt(last.close)
-  const firstPrice = priceAt(first.open)
-  const changePct = ((lastPrice - firstPrice) / firstPrice) * 100
-
-  hud.value = {
-    price: lastPrice.toFixed(4),
-    change: Math.abs(changePct).toFixed(2),
-    up: changePct >= 0,
-    open: priceAt(last.open).toFixed(4),
-    high: priceAt(last.high).toFixed(4),
-    low: priceAt(last.low).toFixed(4),
-  }
 
   const meta = {
     group,
@@ -793,7 +782,19 @@ const cleanup = () => {
   if (scene) disposeObject(scene)
   composer?.dispose()
   renderer?.dispose()
+  // Release the WebGL context right away; dispose() alone can leave it alive and
+  // repeated route switches can exhaust the browser's context limit
+  renderer?.forceContextLoss?.()
   renderer?.domElement?.remove()
+  composer = null
+  bloomPass = null
+  renderer = null
+  scene = null
+  camera = null
+  chart = null
+  chartMeta = null
+  labelsGroup = null
+  headerSprite = null
 }
 
 onMounted(() => {

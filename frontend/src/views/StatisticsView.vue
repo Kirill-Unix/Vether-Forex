@@ -754,7 +754,10 @@ const selectedTrade = computed(() => {
   }
 })
 
+let statsRequestSeq = 0
+
 const fetchDetailed = async (start = null, end = null) => {
+  const seq = ++statsRequestSeq
   loading.value = true
   loadError.value = false
   try {
@@ -762,6 +765,7 @@ const fetchDetailed = async (start = null, end = null) => {
     if (start) params.start_date = start
     if (end) params.end_date = end
     const response = await api.get('/trades/stats/detailed', { params })
+    if (seq !== statsRequestSeq) return
     const raw = response.data || {}
     const merged = {
       ...emptyDetailed(),
@@ -797,12 +801,13 @@ const fetchDetailed = async (start = null, end = null) => {
 
     selectedIndex.value = merged.equityCurve.length ? merged.equityCurve.length : null
   } catch (error) {
+    if (seq !== statsRequestSeq) return
     detailed.value = emptyDetailed()
     selectedIndex.value = null
     loadError.value = true
     console.error('Failed to fetch detailed statistics:', error)
   } finally {
-    loading.value = false
+    if (seq === statsRequestSeq) loading.value = false
   }
 }
 

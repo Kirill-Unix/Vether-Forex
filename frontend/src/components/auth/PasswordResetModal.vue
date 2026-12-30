@@ -74,6 +74,7 @@
               pattern="[0-9]{6}"
               required
               autocomplete="one-time-code"
+              data-autofocus
               class="input-field text-center font-mono text-2xl tracking-[0.45em]"
             />
           </div>
@@ -149,7 +150,7 @@
           </div>
           <h3 class="text-xl font-bold">{{ t('reset.successTitle') }}</h3>
           <p class="mt-2 text-sm text-vether-text-secondary">{{ t('reset.successText') }}</p>
-          <button type="button" class="btn-primary mt-6 w-full py-3" @click="$emit('done')">
+          <button type="button" class="btn-primary mt-6 w-full py-3" data-autofocus @click="$emit('done')">
             {{ t('reset.toLogin') }}
           </button>
         </div>
@@ -159,7 +160,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, onMounted, onUnmounted } from 'vue'
+import { reactive, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import api from '../../api'
 import { useI18n } from '../../i18n'
 import { useApiError } from '../../utils/apiError'
@@ -202,6 +203,18 @@ const form = reactive({
 })
 
 const errorText = (err) => apiError(err, 'reset.error')
+
+// Move focus to the first field/action of the newly rendered step
+watch(step, async () => {
+  await nextTick()
+  const root = dialogRef.value
+  if (!root) return
+  const target =
+    root.querySelector('[data-autofocus]') ||
+    root.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])') ||
+    root.querySelector('button:not([disabled])')
+  target?.focus?.()
+})
 
 const submitRequest = async () => {
   error.value = ''

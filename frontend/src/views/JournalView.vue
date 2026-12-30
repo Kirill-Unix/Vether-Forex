@@ -64,9 +64,9 @@
               <div class="shrink-0 text-right">
                 <p
                   class="font-semibold tabular-nums"
-                  :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'"
+                  :class="trade.profit_loss == null ? 'text-vether-text-secondary' : (trade.profit_loss >= 0 ? 'text-vether-success' : 'text-vether-danger')"
                 >
-                  {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '—' }}
+                  {{ trade.profit_loss == null ? '—' : formatMoney(trade.profit_loss, true) }}
                 </p>
                 <span :class="[statusClass(trade.status), 'mt-1 px-2 py-0.5 text-[11px]']">{{ statusLabel(trade.status) }}</span>
               </div>
@@ -151,8 +151,8 @@
                 <td class="px-6 py-4">{{ trade.entry_price }}</td>
                 <td class="px-6 py-4">{{ trade.exit_price ?? '-' }}</td>
                 <td class="px-6 py-4">
-                  <span :class="(trade.profit_loss || 0) >= 0 ? 'text-vether-success' : 'text-vether-danger'" class="font-semibold tabular-nums">
-                    {{ trade.profit_loss ? formatMoney(trade.profit_loss, true) : '-' }}
+                  <span :class="trade.profit_loss == null ? 'text-vether-text-secondary' : (trade.profit_loss >= 0 ? 'text-vether-success' : 'text-vether-danger')" class="font-semibold tabular-nums">
+                    {{ trade.profit_loss == null ? '-' : formatMoney(trade.profit_loss, true) }}
                   </span>
                 </td>
                 <td class="px-6 py-4">
@@ -279,10 +279,22 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label class="block text-sm font-medium mb-2">{{ t('journal.entryDate') }}</label>
               <input v-model="newTrade.entry_date" type="date" class="input-field font-mono [color-scheme:dark] sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">{{ t('journal.exitDate') }}</label>
+              <input v-model="newTrade.exit_date" type="date" class="input-field font-mono [color-scheme:dark] sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">{{ t('journal.status') }}</label>
+              <select v-model="newTrade.status" class="input-field" @change="statusTouched = true">
+                <option value="open">{{ t('journal.statusOpen') }}</option>
+                <option value="closed">{{ t('journal.statusClosed') }}</option>
+                <option value="cancelled">{{ t('journal.statusCancelled') }}</option>
+              </select>
             </div>
           </div>
 
@@ -369,10 +381,13 @@ const createEmptyTrade = () => ({
   lot_size: null,
   profit_loss: null,
   entry_date: todayISO(),
+  exit_date: '',
+  status: 'open',
   notes: ''
 })
 
 const newTrade = ref(createEmptyTrade())
+const statusTouched = ref(false)
 
 const formRef = ref(null)
 useFocusTrap(formRef, () => showModal.value)
@@ -381,6 +396,7 @@ useScrollLock(() => showModal.value)
 const openModal = () => {
   editingTrade.value = null
   saveError.value = ''
+  statusTouched.value = false
   newTrade.value = createEmptyTrade()
   showModal.value = true
 }
@@ -388,6 +404,7 @@ const openModal = () => {
 const openEdit = (trade) => {
   editingTrade.value = trade
   saveError.value = ''
+  statusTouched.value = false
   newTrade.value = {
     pair: trade.pair || '',
     direction: trade.direction || 'LONG',
@@ -398,6 +415,8 @@ const openEdit = (trade) => {
     lot_size: trade.lot_size ?? null,
     profit_loss: trade.profit_loss ?? null,
     entry_date: (trade.entry_date || '').slice(0, 10),
+    exit_date: (trade.exit_date || '').slice(0, 10),
+    status: trade.status || 'open',
     notes: trade.notes || ''
   }
   showModal.value = true
@@ -456,6 +475,18 @@ const handleSubmit = async () => {
   try {
     const exitPrice = toNumberOrNull(newTrade.value.exit_price)
     const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
+    // Explicit status in the form wins; otherwise closed/cancelled trades keep their
+    // status on edit, and open trades auto-close once an exit price / P&L is filled.
+    const autoStatus = exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
+    let status = newTrade.value.status
+    if (!statusTouched.value) {
+      if (editingTrade.value && editingTrade.value.status && editingTrade.value.status !== 'open') {
+        status = editingTrade.value.status
+      } else {
+        status = autoStatus
+      }
+    }
+    const outcome = profitLoss === null ? null : profitLoss > 0 ? 'win' : profitLoss < 0 ? 'loss' : 'breakeven'
     const payload = {
       pair: newTrade.value.pair,
       direction: newTrade.value.direction,
@@ -465,12 +496,16 @@ const handleSubmit = async () => {
       take_profit: toNumberOrNull(newTrade.value.take_profit),
       lot_size: toNumberOrNull(newTrade.value.lot_size),
       profit_loss: profitLoss,
-      notes: newTrade.value.notes,
-      status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
+      outcome,
+      status,
+      notes: newTrade.value.notes
     }
     if (newTrade.value.entry_date) {
       // The date input gives YYYY-MM-DD, while the API expects a full ISO datetime
       payload.entry_date = `${newTrade.value.entry_date}T00:00:00`
+    }
+    if (newTrade.value.exit_date) {
+      payload.exit_date = `${newTrade.value.exit_date}T00:00:00`
     }
 
     if (editingTrade.value) {
@@ -521,6 +556,7 @@ const fetchTrades = async ({ silent = false } = {}) => {
   } catch (error) {
     console.error('Failed to fetch trades:', error)
     if (!silent) loadError.value = true
+    else toast.error(t('common.refreshError'))
   } finally {
     if (!silent) loading.value = false
   }
