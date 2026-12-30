@@ -77,7 +77,6 @@
     @apply transition-all duration-300 hover:border-vether-primary hover:text-vether-primary-light;
   }
 
-  /* Input styles — 16px base prevents iOS Safari from zooming on focus */
   .input-field {
     @apply w-full px-4 py-3 bg-vether-surface/80 border border-vether-border rounded-xl;
     @apply text-base text-vether-text placeholder-vether-text-secondary/60;

@@ -2118,7 +2118,6 @@ const init = () => {
   createRaceWorld()
   createBoard()
 
-  // Bloom + MSAA render target are too heavy for phones — use direct rendering there
   if (!lowPower) {
     const w = window.innerWidth
     const h = window.innerHeight
@@ -2222,7 +2221,6 @@ const renderFrame = (dt) => {
 redrawFrame = renderFrame
 
 const startLoop = () => {
-  // Respect reduced-motion preference: draw a single static frame
   if (reducedMotion) {
     renderFrame(0.016)
     return
@@ -2231,7 +2229,6 @@ const startLoop = () => {
   let lastFrame = 0
   const animate = (now = 0) => {
     rafId = requestAnimationFrame(animate)
-    // Cap low-power devices at ~30 fps
     if (lowPower) {
       if (now - lastFrame < 32) return
       lastFrame = now
@@ -2259,8 +2256,6 @@ const cleanup = () => {
   })
   composer?.dispose?.()
   renderer?.dispose()
-  // Release the WebGL context right away; dispose() alone can leave it alive and
-  // repeated route switches can exhaust the browser's context limit
   renderer?.forceContextLoss?.()
   renderer?.domElement?.remove()
   renderer = null

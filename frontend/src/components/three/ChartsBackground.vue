@@ -647,7 +647,6 @@ const init = () => {
   }
   renderer.domElement.addEventListener('webglcontextlost', onContextLost, false)
 
-  // Bloom post-processing is skipped on phones/tablets to keep scrolling smooth
   if (!lowPower) {
     composer = new EffectComposer(renderer)
     composer.setPixelRatio(dpr)
@@ -757,7 +756,6 @@ const init = () => {
   let lastFrame = 0
   const animate = (now = 0) => {
     rafId = requestAnimationFrame(animate)
-    // Cap low-power devices at ~30 fps
     if (lowPower) {
       if (now - lastFrame < 32) return
       lastFrame = now
@@ -782,8 +780,6 @@ const cleanup = () => {
   if (scene) disposeObject(scene)
   composer?.dispose()
   renderer?.dispose()
-  // Release the WebGL context right away; dispose() alone can leave it alive and
-  // repeated route switches can exhaust the browser's context limit
   renderer?.forceContextLoss?.()
   renderer?.domElement?.remove()
   composer = null

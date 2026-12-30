@@ -14,7 +14,6 @@
         </button>
       </div>
 
-      <!-- Loading skeletons -->
       <div v-if="loading" class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
         <div v-for="n in 3" :key="n" class="glass-card animate-pulse p-4 sm:p-6">
           <div class="h-5 w-2/3 rounded bg-vether-border/50"></div>
@@ -28,7 +27,6 @@
         </div>
       </div>
 
-      <!-- Load error -->
       <div v-else-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
         <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
         <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchNotes()">

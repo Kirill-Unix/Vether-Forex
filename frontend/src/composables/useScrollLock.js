@@ -24,8 +24,6 @@ const unlock = () => {
   }
 }
 
-// Locks scrolling of the app's <main> container while `isActive()` is true
-// (modals, bottom sheets and the mobile drawer).
 export const useScrollLock = (isActive) => {
   let held = false
 

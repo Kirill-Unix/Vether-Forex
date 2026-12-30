@@ -15,7 +15,6 @@ import { useAuthStore } from './stores/auth'
 const authStore = useAuthStore()
 
 onMounted(() => {
-  // Restore the profile after a page reload — the token lives in localStorage
   if (authStore.token && !authStore.user) {
     authStore.fetchUser()
   }

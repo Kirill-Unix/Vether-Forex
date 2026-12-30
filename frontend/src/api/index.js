@@ -7,8 +7,6 @@ const api = axios.create({
   }
 })
 
-// Auth endpoints where a 401 is a normal validation error (wrong password, bad code)
-// and must be shown to the user instead of triggering a redirect/reload.
 const PUBLIC_AUTH_PATHS = [
   '/auth/login',
   '/auth/register',

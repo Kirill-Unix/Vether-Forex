@@ -204,7 +204,6 @@ const form = reactive({
 
 const errorText = (err) => apiError(err, 'reset.error')
 
-// Move focus to the first field/action of the newly rendered step
 watch(step, async () => {
   await nextTick()
   const root = dialogRef.value

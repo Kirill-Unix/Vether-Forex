@@ -4,7 +4,6 @@ from typing import Optional
 
 
 def normalize_date_or_datetime(value):
-    # Date inputs send YYYY-MM-DD; accept it as midnight so the API stays forgiving
     if isinstance(value, str) and len(value) == 10 and value[4] == "-" and value[7] == "-":
         return f"{value}T00:00:00"
     return value

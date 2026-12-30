@@ -9,8 +9,6 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    # Length/complexity (including the bcrypt 72-byte limit) is checked by
-    # validate_password_strength() in the route so every endpoint returns the same 400 detail.
     password: str
 
 

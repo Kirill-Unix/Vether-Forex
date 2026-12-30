@@ -12,8 +12,6 @@ const FOCUSABLE = [
 const getFocusable = (root) =>
   [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null)
 
-// Keeps keyboard focus inside `containerRef` while `isActive()` is true,
-// focuses the first control (or [data-autofocus]) and restores focus on close.
 export const useFocusTrap = (containerRef, isActive) => {
   let previous = null
 
@@ -71,7 +69,6 @@ export const useFocusTrap = (containerRef, isActive) => {
 
   onBeforeUnmount(() => {
     document.removeEventListener('keydown', onKeydown, true)
-    // Restore focus when the host element is removed while the trap is still active (e.g. v-if modals)
     restoreFocus()
   })
 }

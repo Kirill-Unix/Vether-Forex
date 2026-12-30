@@ -1,6 +1,5 @@
 import { useI18n } from '../i18n'
 
-// Known English `detail` strings returned by the backend mapped to i18n keys
 const ERROR_MAP = [
   [/^incorrect username or password$/i, 'errors.wrongCredentials'],
   [/^email already registered$/i, 'errors.emailTaken'],
@@ -33,7 +32,6 @@ export const useApiError = () => {
     if (typeof detail === 'string' && detail.trim()) {
       const text = detail.trim()
       const match = ERROR_MAP.find(([pattern]) => pattern.test(text))
-      // Never surface raw English backend strings in the localized UI
       return match ? t(match[1]) : t('errors.generic')
     }
 

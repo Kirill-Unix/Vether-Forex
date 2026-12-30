@@ -14,7 +14,6 @@
         </button>
       </div>
 
-      <!-- Loading skeletons -->
       <template v-if="loading">
         <div class="space-y-3 md:hidden">
           <div v-for="n in 3" :key="n" class="glass-card animate-pulse p-4">
@@ -36,7 +35,6 @@
         </div>
       </template>
 
-      <!-- Load error -->
       <div v-else-if="loadError" class="glass-card flex flex-col items-center gap-3 p-8 text-center">
         <p class="text-sm text-vether-text-secondary">{{ t('common.loadError') }}</p>
         <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="fetchTrades()">
@@ -45,7 +43,6 @@
       </div>
 
       <template v-else>
-        <!-- Mobile: card list -->
         <div class="space-y-3 md:hidden">
           <div v-for="trade in trades" :key="trade.id" class="glass-card p-4">
             <div class="flex items-center justify-between gap-3">
@@ -125,7 +122,6 @@
           </div>
         </div>
 
-        <!-- Desktop: table -->
         <div v-if="trades.length" class="glass-card hidden overflow-x-auto md:block">
           <table class="w-full min-w-[860px]">
             <thead class="bg-vether-surface/50 border-b border-vether-border">
@@ -475,8 +471,6 @@ const handleSubmit = async () => {
   try {
     const exitPrice = toNumberOrNull(newTrade.value.exit_price)
     const profitLoss = toNumberOrNull(newTrade.value.profit_loss)
-    // Explicit status in the form wins; otherwise closed/cancelled trades keep their
-    // status on edit, and open trades auto-close once an exit price / P&L is filled.
     const autoStatus = exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
     let status = newTrade.value.status
     if (!statusTouched.value) {
@@ -501,7 +495,6 @@ const handleSubmit = async () => {
       notes: newTrade.value.notes
     }
     if (newTrade.value.entry_date) {
-      // The date input gives YYYY-MM-DD, while the API expects a full ISO datetime
       payload.entry_date = `${newTrade.value.entry_date}T00:00:00`
     }
     if (newTrade.value.exit_date) {
@@ -548,7 +541,6 @@ const fetchTrades = async ({ silent = false } = {}) => {
     loadError.value = false
   }
   try {
-    // Ask for one extra row to know whether there is another page
     const response = await api.get('/trades/', { params: { skip: 0, limit: PAGE_SIZE + 1 } })
     const data = response.data || []
     hasMore.value = data.length > PAGE_SIZE
