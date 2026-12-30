@@ -1,47 +1,49 @@
 import axios from 'axios'
+import { clearStoredToken, getStoredToken } from '../utils/storage'
 
-const api = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json'
-  }
-})
+const API_BASE_URL = '/api'
+const UNAUTHORIZED_STATUS = 401
+const LOGIN_PATH = '/login'
 
 const PUBLIC_AUTH_PATHS = [
   '/auth/login',
   '/auth/register',
   '/auth/forgot-password',
-  '/auth/reset-password'
+  '/auth/reset-password',
 ]
 
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
   },
-  (error) => {
-    return Promise.reject(error)
+})
+
+const attachToken = (config) => {
+  const token = getStoredToken()
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
   }
-)
+  return config
+}
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    const status = error.response?.status
-    const url = error.config?.url || ''
-    const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.startsWith(path))
+const rejectError = (error) => Promise.reject(error)
 
-    if (status === 401 && !isPublicAuth) {
-      localStorage.removeItem('token')
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
-      }
+const handleUnauthorized = (error) => {
+  const status = error.response?.status
+  const url = error.config?.url || ''
+  const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.startsWith(path))
+
+  if (status === UNAUTHORIZED_STATUS && !isPublicAuth) {
+    clearStoredToken()
+    if (window.location.pathname !== LOGIN_PATH) {
+      window.location.href = LOGIN_PATH
     }
-    return Promise.reject(error)
   }
-)
+  return Promise.reject(error)
+}
+
+api.interceptors.request.use(attachToken, rejectError)
+api.interceptors.response.use((response) => response, handleUnauthorized)
 
 export default api

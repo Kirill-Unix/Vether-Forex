@@ -30,24 +30,23 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
+import AppSidebar from './AppSidebar.vue'
 import ChartsBackground from '../three/ChartsBackground.vue'
 import { useScrollLock } from '../../composables/useScrollLock'
-
-const STORAGE_KEY = 'vether_sidebar_collapsed'
+import { getSidebarCollapsed, storeSidebarCollapsed } from '../../utils/storage'
 
 const route = useRoute()
-const collapsed = ref(localStorage.getItem(STORAGE_KEY) === '1')
+const collapsed = ref(getSidebarCollapsed())
 const mobileOpen = ref(false)
 
 useScrollLock(() => mobileOpen.value)
 
 const toggleCollapse = () => {
   collapsed.value = !collapsed.value
-  localStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
+  storeSidebarCollapsed(collapsed.value)
 }
 
 watch(
@@ -57,10 +56,10 @@ watch(
   }
 )
 
-const onKeydown = (event) => {
+const handleEscape = (event) => {
   if (event.key === 'Escape') mobileOpen.value = false
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onMounted(() => window.addEventListener('keydown', handleEscape))
+onUnmounted(() => window.removeEventListener('keydown', handleEscape))
 </script>

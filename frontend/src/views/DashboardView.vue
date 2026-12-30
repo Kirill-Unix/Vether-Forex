@@ -98,9 +98,9 @@
               <div class="shrink-0 text-right">
                 <p
                   class="whitespace-nowrap font-semibold tabular-nums"
-                  :class="trade.profit_loss == null ? 'text-vether-text-secondary' : (trade.profit_loss >= 0 ? 'text-vether-success' : 'text-vether-danger')"
+                  :class="profitClass(trade)"
                 >
-                  {{ trade.profit_loss == null ? '—' : formatMoney(trade.profit_loss, true) }}
+                  {{ profitText(trade) }}
                 </p>
                 <p class="text-xs text-vether-text-secondary">{{ formatDate(trade.entry_date) }}</p>
               </div>
@@ -112,50 +112,15 @@
           <h3 class="text-lg font-semibold mb-4">{{ t('dashboard.quickActions') }}</h3>
 
           <div class="space-y-3">
-            <router-link
-              to="/journal"
-              class="group flex items-center gap-3 rounded-xl border border-transparent bg-vether-surface/50 p-4 transition-all hover:border-vether-primary/30 hover:bg-vether-primary/10 sm:gap-4"
-            >
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-primary/20 transition-transform group-hover:scale-110 sm:h-12 sm:w-12">
-                <svg class="h-5 w-5 text-vether-primary-light sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="font-medium">{{ t('dashboard.logNewTrade') }}</p>
-                <p class="text-xs text-vether-text-secondary sm:text-sm">{{ t('dashboard.logNewTradeDesc') }}</p>
-              </div>
-            </router-link>
-
-            <router-link
-              to="/trading-system"
-              class="group flex items-center gap-3 rounded-xl border border-transparent bg-vether-surface/50 p-4 transition-all hover:border-vether-primary/30 hover:bg-vether-primary/10 sm:gap-4"
-            >
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-accent/20 transition-transform group-hover:scale-110 sm:h-12 sm:w-12">
-                <svg class="h-5 w-5 text-vether-accent sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="font-medium">{{ t('dashboard.editSystem') }}</p>
-                <p class="text-xs text-vether-text-secondary sm:text-sm">{{ t('dashboard.editSystemDesc') }}</p>
-              </div>
-            </router-link>
-
-            <router-link
-              to="/skills"
-              class="group flex items-center gap-3 rounded-xl border border-transparent bg-vether-surface/50 p-4 transition-all hover:border-vether-primary/30 hover:bg-vether-primary/10 sm:gap-4"
-            >
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-success/20 transition-transform group-hover:scale-110 sm:h-12 sm:w-12">
-                <svg class="h-5 w-5 text-vether-success sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="font-medium">{{ t('dashboard.trackSkills') }}</p>
-                <p class="text-xs text-vether-text-secondary sm:text-sm">{{ t('dashboard.trackSkillsDesc') }}</p>
-              </div>
-            </router-link>
+            <QuickActionLink
+              v-for="action in quickActions"
+              :key="action.to"
+              :to="action.to"
+              :icon-path="action.iconPath"
+              :color="action.color"
+              :title="t(action.titleKey)"
+              :description="t(action.descriptionKey)"
+            />
           </div>
         </div>
       </div>
@@ -167,16 +132,49 @@
 import { onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import EmptyState from '../components/common/EmptyState.vue'
+import QuickActionLink from '../components/dashboard/QuickActionLink.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { formatDate as formatDateValue, formatMoney } from '../utils/format'
 import { useFetchList } from '../composables/useFetchList'
 
-const { t, locale } = useI18n()
-
 const RECENT_TRADES_LIMIT = 5
 
+const quickActions = [
+  {
+    to: '/journal',
+    iconPath: 'M12 4v16m8-8H4',
+    color: 'primary',
+    titleKey: 'dashboard.logNewTrade',
+    descriptionKey: 'dashboard.logNewTradeDesc',
+  },
+  {
+    to: '/trading-system',
+    iconPath:
+      'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+    color: 'accent',
+    titleKey: 'dashboard.editSystem',
+    descriptionKey: 'dashboard.editSystemDesc',
+  },
+  {
+    to: '/skills',
+    iconPath:
+      'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+    color: 'success',
+    titleKey: 'dashboard.trackSkills',
+    descriptionKey: 'dashboard.trackSkillsDesc',
+  },
+]
+
+const { t, locale } = useI18n()
+
 const formatDate = (value) => formatDateValue(value, locale.value)
+const profitText = (trade) =>
+  trade.profit_loss == null ? '—' : formatMoney(trade.profit_loss, true)
+const profitClass = (trade) => {
+  if (trade.profit_loss == null) return 'text-vether-text-secondary'
+  return trade.profit_loss >= 0 ? 'text-vether-success' : 'text-vether-danger'
+}
 
 const { items: recentTrades, loading, loadError, load: fetchRecentTrades } = useFetchList(async () => {
   const response = await api.get('/trades/', { params: { limit: RECENT_TRADES_LIMIT } })

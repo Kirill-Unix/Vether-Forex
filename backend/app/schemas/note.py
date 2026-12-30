@@ -1,14 +1,16 @@
-from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+
+from pydantic import BaseModel, ConfigDict
+
+from app.constants import DEFAULT_NOTE_PINNED
 
 
 class NoteBase(BaseModel):
     title: str
     content: str
-    category: Optional[str] = None
-    tags: Optional[str] = None
-    is_pinned: int = 0
+    category: str | None = None
+    tags: str | None = None
+    is_pinned: int = DEFAULT_NOTE_PINNED
 
 
 class NoteCreate(NoteBase):
@@ -16,18 +18,17 @@ class NoteCreate(NoteBase):
 
 
 class NoteUpdate(BaseModel):
-    title: Optional[str] = None
-    content: Optional[str] = None
-    category: Optional[str] = None
-    tags: Optional[str] = None
-    is_pinned: Optional[int] = None
+    title: str | None = None
+    content: str | None = None
+    category: str | None = None
+    tags: str | None = None
+    is_pinned: int | None = None
 
 
 class NoteResponse(NoteBase):
     id: int
     user_id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

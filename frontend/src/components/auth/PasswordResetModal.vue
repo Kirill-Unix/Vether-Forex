@@ -38,12 +38,7 @@
             />
           </div>
 
-          <div
-            v-if="error"
-            class="flex items-start gap-2 rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
-          >
-            <span>{{ error }}</span>
-          </div>
+          <FormError :message="error" />
 
           <button type="submit" :disabled="loading" class="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-60">
             {{ loading ? t('login.loading') : t('reset.sendCode') }}
@@ -70,8 +65,8 @@
               v-model="form.code"
               type="text"
               inputmode="numeric"
-              maxlength="6"
-              pattern="[0-9]{6}"
+              :maxlength="RESET_CODE_LENGTH"
+              :pattern="`[0-9]{${RESET_CODE_LENGTH}}`"
               required
               autocomplete="one-time-code"
               data-autofocus
@@ -110,12 +105,7 @@
             />
           </div>
 
-          <div
-            v-if="error"
-            class="flex items-start gap-2 rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
-          >
-            <span>{{ error }}</span>
-          </div>
+          <FormError :message="error" />
 
           <button type="submit" :disabled="loading" class="btn-primary w-full py-3 disabled:cursor-not-allowed disabled:opacity-60">
             {{ loading ? t('login.loading') : t('reset.resetSubmit') }}
@@ -160,19 +150,25 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, nextTick } from 'vue'
+import { nextTick, reactive, ref, watch } from 'vue'
 import api from '../../api'
+import FormError from '../common/FormError.vue'
 import { useI18n } from '../../i18n'
 import { useApiError } from '../../utils/apiError'
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, passwordErrorKey } from '../../utils/password'
 import { focusFirstIn, useFocusTrap } from '../../composables/useFocusTrap'
 import { useScrollLock } from '../../composables/useScrollLock'
 
+const RESET_CODE_LENGTH = 6
+const RESET_CODE_PATTERN = new RegExp(`^\\d{${RESET_CODE_LENGTH}}$`)
+const FORGOT_PASSWORD_ENDPOINT = '/auth/forgot-password'
+const RESET_PASSWORD_ENDPOINT = '/auth/reset-password'
+
 const props = defineProps({
   initialEmail: {
     type: String,
-    default: ''
-  }
+    default: '',
+  },
 })
 
 const emit = defineEmits(['close', 'done'])
@@ -181,10 +177,6 @@ const { t } = useI18n()
 const apiError = useApiError()
 
 const dialogRef = ref(null)
-
-useFocusTrap(dialogRef, () => true, () => emit('close'))
-useScrollLock(() => true)
-
 const step = ref('request')
 const error = ref('')
 const loading = ref(false)
@@ -192,8 +184,11 @@ const form = reactive({
   email: props.initialEmail,
   code: '',
   password: '',
-  confirm: ''
+  confirm: '',
 })
+
+useFocusTrap(dialogRef, () => true, () => emit('close'))
+useScrollLock(() => true)
 
 const errorText = (err) => apiError(err, 'reset.error')
 
@@ -202,54 +197,59 @@ watch(step, async () => {
   focusFirstIn(dialogRef.value)
 })
 
-const submitRequest = async () => {
+const sendCode = async () => {
   error.value = ''
   loading.value = true
   try {
-    await api.post('/auth/forgot-password', { email: form.email })
-    step.value = 'confirm'
+    await api.post(FORGOT_PASSWORD_ENDPOINT, { email: form.email })
+    return true
   } catch (err) {
     error.value = errorText(err)
+    return false
   } finally {
     loading.value = false
+  }
+}
+
+const submitRequest = async () => {
+  if (await sendCode()) {
+    step.value = 'confirm'
   }
 }
 
 const resendCode = async () => {
-  error.value = ''
-  loading.value = true
-  try {
-    await api.post('/auth/forgot-password', { email: form.email })
-  } catch (err) {
-    error.value = errorText(err)
-  } finally {
-    loading.value = false
-  }
+  await sendCode()
 }
 
-const submitConfirm = async () => {
-  error.value = ''
+const validateConfirmForm = () => {
   const code = form.code.trim()
-  if (!/^\d{6}$/.test(code)) {
+  if (!RESET_CODE_PATTERN.test(code)) {
     error.value = t('reset.codeInvalid')
-    return
+    return null
   }
   const passwordError = passwordErrorKey(form.password)
   if (passwordError) {
     error.value = t(passwordError)
-    return
+    return null
   }
   if (form.password !== form.confirm) {
     error.value = t('reset.passwordMismatch')
-    return
+    return null
   }
+  return code
+}
+
+const submitConfirm = async () => {
+  error.value = ''
+  const code = validateConfirmForm()
+  if (!code) return
 
   loading.value = true
   try {
-    await api.post('/auth/reset-password', {
+    await api.post(RESET_PASSWORD_ENDPOINT, {
       email: form.email,
       code,
-      new_password: form.password
+      new_password: form.password,
     })
     step.value = 'done'
   } catch (err) {

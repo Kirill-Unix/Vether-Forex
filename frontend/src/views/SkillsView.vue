@@ -65,7 +65,7 @@
           </p>
 
           <div class="flex gap-2">
-            <button @click="editSkill(skill)" class="btn-secondary flex-1 py-2.5 text-sm">
+            <button @click="openEdit(skill)" class="btn-secondary flex-1 py-2.5 text-sm">
               {{ t('skills.edit') }}
             </button>
             <button
@@ -98,73 +98,15 @@
       </div>
     </div>
 
-    <div
+    <SkillFormModal
       v-if="showModal"
-      class="fixed inset-0 z-50 flex touch-none items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
-      @click.self="closeModal"
-    >
-      <div
-        ref="formRef"
-        class="glass-card max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-b-none px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:max-h-[90dvh] sm:rounded-2xl sm:px-8 sm:py-8"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="editingSkill ? t('skills.modalEdit') : t('skills.modalAdd')"
-      >
-        <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-vether-border sm:hidden"></div>
-        <h3 class="text-xl font-bold mb-6">{{ editingSkill ? t('skills.modalEdit') : t('skills.modalAdd') }}</h3>
-
-        <form @submit.prevent="handleSubmit" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium mb-2">{{ t('skills.name') }}</label>
-            <input v-model="form.name" required class="input-field" :placeholder="t('skills.namePh')" data-autofocus />
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-2">{{ t('skills.category') }}</label>
-            <select v-model="form.category" class="input-field">
-              <option value="technical">{{ t('skills.catTechnical') }}</option>
-              <option value="psychology">{{ t('skills.catPsychology') }}</option>
-              <option value="risk_management">{{ t('skills.catRisk') }}</option>
-              <option value="execution">{{ t('skills.catExecution') }}</option>
-              <option value="other">{{ t('skills.catOther') }}</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-2">{{ t('skills.description') }}</label>
-            <textarea v-model="form.description" rows="3" class="input-field" :placeholder="t('skills.descriptionPh')"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-2">{{ t('skills.levelLabel') }}</label>
-            <input v-model.number="form.level" type="number" min="1" max="10" required class="input-field" />
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-2">{{ t('skills.progressLabel') }}</label>
-            <input v-model.number="form.progress" type="number" min="0" max="100" required class="input-field" />
-          </div>
-
-          <div
-            v-if="saveError"
-            class="rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
-          >
-            {{ saveError }}
-          </div>
-
-          <div class="flex flex-col-reverse gap-3 pt-4 sm:flex-row">
-            <button
-              type="submit"
-              :disabled="saving"
-              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:flex-1"
-            >
-              {{ editingSkill ? t('skills.submitUpdate') : t('skills.submitAdd') }}
-            </button>
-            <button type="button" @click="closeModal" class="btn-secondary w-full sm:flex-1">{{ t('skills.cancel') }}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+      :form="form"
+      :editing-skill="editingItem"
+      :save-error="saveError"
+      :saving="saving"
+      @submit="submitForm"
+      @close="closeModal"
+    />
 
     <ConfirmDialog
       :open="!!pendingDelete"
@@ -178,45 +120,86 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import EmptyState from '../components/common/EmptyState.vue'
+import SkillFormModal from '../components/skills/SkillFormModal.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
-import { useFocusTrap } from '../composables/useFocusTrap'
-import { useScrollLock } from '../composables/useScrollLock'
+import { useCrudForm } from '../composables/useCrudForm'
 import { useDeleteConfirm } from '../composables/useDeleteConfirm'
 import { useFetchList } from '../composables/useFetchList'
+
+const SKILL_CATEGORIES = {
+  technical: 'skills.catTechnical',
+  psychology: 'skills.catPsychology',
+  risk_management: 'skills.catRisk',
+  execution: 'skills.catExecution',
+  other: 'skills.catOther',
+}
+
+const DEFAULT_SKILL_CATEGORY = 'technical'
+const DEFAULT_SKILL_LEVEL = 1
+const DEFAULT_SKILL_PROGRESS = 0
+
+const createEmptySkill = () => ({
+  name: '',
+  category: DEFAULT_SKILL_CATEGORY,
+  description: '',
+  level: DEFAULT_SKILL_LEVEL,
+  progress: DEFAULT_SKILL_PROGRESS,
+})
+
+const skillToForm = (skill) => ({
+  name: skill.name || '',
+  category: skill.category || DEFAULT_SKILL_CATEGORY,
+  description: skill.description || '',
+  level: skill.level ?? DEFAULT_SKILL_LEVEL,
+  progress: skill.progress ?? DEFAULT_SKILL_PROGRESS,
+})
+
+const buildSkillPayload = (form) => ({
+  name: form.name,
+  category: form.category,
+  description: form.description || null,
+  level: Number(form.level),
+  progress: Number(form.progress),
+})
+
+const saveSkill = ({ form, editingItem }) => {
+  const payload = buildSkillPayload(form)
+  if (editingItem) return api.put(`/skills/${editingItem.id}`, payload)
+  return api.post('/skills/', payload)
+}
 
 const { t } = useI18n()
 const toast = useToast()
 
-const showModal = ref(false)
-const editingSkill = ref(null)
-const saveError = ref('')
-const saving = ref(false)
-
-const createEmptySkill = () => ({
-  name: '',
-  category: 'technical',
-  description: '',
-  level: 1,
-  progress: 0
-})
-
-const form = ref(createEmptySkill())
-const formRef = ref(null)
-
-useFocusTrap(formRef, () => showModal.value, () => {
-  if (!saving.value) closeModal()
-})
-useScrollLock(() => showModal.value)
-
 const { items: skills, loading, loadError, load: fetchSkills } = useFetchList(async () => {
   const response = await api.get('/skills/')
   return response.data
+})
+
+const {
+  showModal,
+  editingItem,
+  saveError,
+  saving,
+  form,
+  openModal,
+  openEdit,
+  closeModal,
+  submitForm,
+} = useCrudForm({
+  createEmptyForm: createEmptySkill,
+  toForm: skillToForm,
+  save: saveSkill,
+  onSaved: () => {
+    toast.success(t('common.saved'))
+    fetchSkills({ silent: true })
+  },
 })
 
 const { pendingDelete, deleting, askDelete, cancelDelete, confirmDelete } = useDeleteConfirm({
@@ -225,70 +208,10 @@ const { pendingDelete, deleting, askDelete, cancelDelete, confirmDelete } = useD
   onDeleted: () => fetchSkills({ silent: true }),
 })
 
-const categoryMap = {
-  technical: 'skills.catTechnical',
-  psychology: 'skills.catPsychology',
-  risk_management: 'skills.catRisk',
-  execution: 'skills.catExecution',
-  other: 'skills.catOther'
-}
-
 const categoryLabel = (category) => {
   if (!category) return t('skills.general')
-  return categoryMap[category] ? t(categoryMap[category]) : category
-}
-
-const openModal = () => {
-  editingSkill.value = null
-  form.value = createEmptySkill()
-  saveError.value = ''
-  showModal.value = true
-}
-
-const editSkill = (skill) => {
-  editingSkill.value = skill
-  form.value = {
-    name: skill.name || '',
-    category: skill.category || 'technical',
-    description: skill.description || '',
-    level: skill.level ?? 1,
-    progress: skill.progress ?? 0
-  }
-  saveError.value = ''
-  showModal.value = true
-}
-
-const closeModal = () => {
-  showModal.value = false
-  editingSkill.value = null
-  saveError.value = ''
-  form.value = createEmptySkill()
-}
-
-const handleSubmit = async () => {
-  saveError.value = ''
-  saving.value = true
-  try {
-    const data = {
-      name: form.value.name,
-      category: form.value.category,
-      description: form.value.description || null,
-      level: Number(form.value.level),
-      progress: Number(form.value.progress)
-    }
-    if (editingSkill.value) {
-      await api.put(`/skills/${editingSkill.value.id}`, data)
-    } else {
-      await api.post('/skills/', data)
-    }
-    toast.success(t('common.saved'))
-    closeModal()
-    fetchSkills({ silent: true })
-  } catch {
-    saveError.value = t('common.saveError')
-  } finally {
-    saving.value = false
-  }
+  const key = SKILL_CATEGORIES[category]
+  return key ? t(key) : category
 }
 
 onMounted(() => {
