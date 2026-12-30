@@ -3,7 +3,7 @@
     <div class="flex min-w-0 items-center gap-3">
       <button
         type="button"
-        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-vether-border/70 bg-vether-surface/60 text-vether-text-secondary transition-colors hover:text-vether-text lg:hidden"
+        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-vether-border/70 bg-vether-surface/60 text-vether-text-secondary transition-colors hover:text-vether-text lg:hidden"
         :aria-label="t('nav.menu')"
         @click="$emit('toggle-mobile')"
       >
@@ -49,6 +49,7 @@ const pageKeys = {
   '/journal': 'pages.journal',
   '/skills': 'pages.skills',
   '/notes': 'pages.notes',
+  '/profile': 'pages.profile',
 }
 
 const pageTitle = computed(() => {

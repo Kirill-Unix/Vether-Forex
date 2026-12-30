@@ -3,10 +3,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from app.database import engine, Base
+from app.database import Base, apply_schema_migrations, engine
 from app.routes import api_router
 
 Base.metadata.create_all(bind=engine)
+apply_schema_migrations()
 
 app = FastAPI(
     title="Vether Forex",

@@ -7,6 +7,13 @@ const api = axios.create({
   }
 })
 
+const PUBLIC_AUTH_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password'
+]
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token')
@@ -23,9 +30,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+    const url = error.config?.url || ''
+    const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.startsWith(path))
+
+    if (status === 401 && !isPublicAuth) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

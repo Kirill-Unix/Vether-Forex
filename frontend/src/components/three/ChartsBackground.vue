@@ -1,22 +1,5 @@
 <template>
   <div ref="container" class="fixed inset-0 z-0 pointer-events-none"></div>
-
-  <div
-    class="pointer-events-none fixed bottom-5 left-[280px] z-20 hidden items-center gap-3 rounded-xl border border-vether-border/70 bg-vether-bg/70 px-4 py-2 font-mono text-[11px] backdrop-blur-md sm:flex"
-  >
-    <span class="flex items-center gap-1.5">
-      <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-vether-success"></span>
-      <span class="font-semibold tracking-wide text-vether-text">EUR/USD</span>
-    </span>
-    <span class="text-vether-text-secondary">H1</span>
-    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">{{ hud.price }}</span>
-    <span :class="hud.up ? 'text-vether-success' : 'text-vether-danger'">
-      {{ hud.up ? '▲ +' : '▼ -' }}{{ hud.change }}%
-    </span>
-    <span class="hidden text-vether-text-secondary/70 xl:inline">
-      O {{ hud.open }} H {{ hud.high }} L {{ hud.low }}
-    </span>
-  </div>
 </template>
 
 <script setup>
@@ -26,17 +9,9 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { getSceneDpr, isLowPowerDevice, LOW_POWER_FRAME_MS, prefersReducedMotion } from '../../utils/sceneQuality'
 
 const container = ref(null)
-
-const hud = ref({
-  price: '1.0894',
-  change: '0.24',
-  up: true,
-  open: '1.0850',
-  high: '1.0920',
-  low: '1.0782',
-})
 
 const GREEN = 0x0ecb81
 const GREEN_LIGHT = 0x35e0a1
@@ -47,6 +22,8 @@ const FLOOR_Y = -9
 const CENTER_Y = 4
 const BASE_PRICE = 1.085
 const DISPLAY_RANGE = 0.014
+const LOW_POWER_DUST_COUNT = 150
+const FULL_DUST_COUNT = 420
 
 let scene, camera, renderer, composer, bloomPass, chart
 let chartMeta = null
@@ -57,6 +34,9 @@ let rafId = 0
 let onResizeHandler = null
 let onPointerMove = null
 let onPointerLeave = null
+let onContextLost = null
+let lowPower = false
+let reducedMotion = false
 
 const pointer = { x: 0, y: 0 }
 const smoothed = { x: 0, y: 0 }
@@ -311,7 +291,6 @@ const buildChart = () => {
   group.add(backdropGrid)
 
   const last = candles[count - 1]
-  const first = candles[0]
 
   let buyIdx = 0
   let sellIdx = 0
@@ -322,17 +301,6 @@ const buildChart = () => {
 
   const lastUp = last.close >= last.open
   const lastPrice = priceAt(last.close)
-  const firstPrice = priceAt(first.open)
-  const changePct = ((lastPrice - firstPrice) / firstPrice) * 100
-
-  hud.value = {
-    price: lastPrice.toFixed(4),
-    change: Math.abs(changePct).toFixed(2),
-    up: changePct >= 0,
-    open: priceAt(last.open).toFixed(4),
-    high: priceAt(last.high).toFixed(4),
-    low: priceAt(last.low).toFixed(4),
-  }
 
   const meta = {
     group,
@@ -658,8 +626,15 @@ const init = () => {
   camera.position.set(0, 8.5, getCameraDistance())
   camera.lookAt(0, 3.5, 0)
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  lowPower = isLowPowerDevice()
+  reducedMotion = prefersReducedMotion()
+  const dpr = getSceneDpr(lowPower)
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: !lowPower,
+    powerPreference: lowPower ? 'default' : 'high-performance',
+  })
+  renderer.setPixelRatio(dpr)
   renderer.setSize(w, h)
   renderer.setClearColor(BG, 1)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -667,13 +642,21 @@ const init = () => {
   renderer.outputColorSpace = THREE.SRGBColorSpace
   container.value.appendChild(renderer.domElement)
 
-  composer = new EffectComposer(renderer)
-  composer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  composer.setSize(w, h)
-  composer.addPass(new RenderPass(scene, camera))
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.62, 0.55, 0.28)
-  composer.addPass(bloomPass)
-  composer.addPass(new OutputPass())
+  onContextLost = (event) => {
+    event.preventDefault()
+    cleanup()
+  }
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false)
+
+  if (!lowPower) {
+    composer = new EffectComposer(renderer)
+    composer.setPixelRatio(dpr)
+    composer.setSize(w, h)
+    composer.addPass(new RenderPass(scene, camera))
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.62, 0.55, 0.28)
+    composer.addPass(bloomPass)
+    composer.addPass(new OutputPass())
+  }
 
   scene.add(new THREE.AmbientLight(0x3a4a6a, 0.85))
   const dirLight = new THREE.DirectionalLight(0xffffff, 0.8)
@@ -702,7 +685,7 @@ const init = () => {
   }
 
   const dustGeo = new THREE.BufferGeometry()
-  const dustCount = 420
+  const dustCount = lowPower ? LOW_POWER_DUST_COUNT : FULL_DUST_COUNT
   const dustPositions = new Float32Array(dustCount * 3)
   const drand = mulberry32(777)
   for (let i = 0; i < dustCount; i++) {
@@ -733,23 +716,27 @@ const init = () => {
   window.addEventListener('pointerleave', onPointerLeave)
 
   onResizeHandler = () => {
-    if (!renderer || !camera || !composer) return
+    if (!renderer || !camera) return
     const nw = window.innerWidth
     const nh = window.innerHeight
     camera.aspect = nw / nh
     camera.position.z = getCameraDistance()
     camera.updateProjectionMatrix()
     renderer.setSize(nw, nh)
-    composer.setSize(nw, nh)
-    bloomPass.setSize(nw, nh)
+    composer?.setSize(nw, nh)
+    bloomPass?.setSize(nw, nh)
+    if (reducedMotion) renderFrame()
   }
   window.addEventListener('resize', onResizeHandler)
 
-  const animate = () => {
-    rafId = requestAnimationFrame(animate)
-
-    smoothed.x += (pointer.x - smoothed.x) * 0.06
-    smoothed.y += (pointer.y - smoothed.y) * 0.06
+  const renderFrame = () => {
+    if (reducedMotion) {
+      smoothed.x = 0
+      smoothed.y = 0
+    } else {
+      smoothed.x += (pointer.x - smoothed.x) * 0.06
+      smoothed.y += (pointer.y - smoothed.y) * 0.06
+    }
 
     chart.rotation.y = smoothed.x * 0.11
     chart.rotation.x = smoothed.y * 0.055
@@ -758,10 +745,26 @@ const init = () => {
     camera.position.y = 8.5 - smoothed.y * 1.1
     camera.lookAt(smoothed.x * 0.6, 3.5, 0)
 
-    composer.render()
+    if (composer) composer.render()
+    else renderer.render(scene, camera)
   }
 
-  animate()
+  if (reducedMotion) {
+    renderFrame()
+    return
+  }
+
+  let lastFrame = 0
+  const animate = (now = 0) => {
+    rafId = requestAnimationFrame(animate)
+    if (lowPower) {
+      if (now - lastFrame < LOW_POWER_FRAME_MS) return
+      lastFrame = now
+    }
+    renderFrame()
+  }
+
+  rafId = requestAnimationFrame(animate)
 }
 
 const cleanup = () => {
@@ -770,14 +773,34 @@ const cleanup = () => {
   if (onResizeHandler) window.removeEventListener('resize', onResizeHandler)
   if (onPointerMove) window.removeEventListener('pointermove', onPointerMove)
   if (onPointerLeave) window.removeEventListener('pointerleave', onPointerLeave)
+  if (renderer?.domElement && onContextLost) {
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
+  }
   if (labelsGroup) disposeObject(labelsGroup)
   if (headerSprite) disposeObject(headerSprite)
   if (scene) disposeObject(scene)
   composer?.dispose()
   renderer?.dispose()
+  renderer?.forceContextLoss?.()
   renderer?.domElement?.remove()
+  composer = null
+  bloomPass = null
+  renderer = null
+  scene = null
+  camera = null
+  chart = null
+  chartMeta = null
+  labelsGroup = null
+  headerSprite = null
 }
 
-onMounted(() => init())
+onMounted(() => {
+  try {
+    init()
+  } catch (error) {
+    console.warn('3D background disabled:', error)
+    cleanup()
+  }
+})
 onUnmounted(() => cleanup())
 </script>

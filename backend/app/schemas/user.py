@@ -40,5 +40,15 @@ class ResetPasswordRequest(BaseModel):
     new_password: str
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
 class MessageResponse(BaseModel):
     message: str
+
+
+class ChangePasswordResponse(MessageResponse):
+    access_token: str
+    token_type: str = "bearer"

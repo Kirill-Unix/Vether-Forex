@@ -2,27 +2,31 @@ from datetime import datetime, timedelta
 from typing import Optional
 import bcrypt
 from jose import JWTError, jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import TokenData
+from app.utils.errors import ErrorCode, api_error
+from app.utils.password import PASSWORD_MAX_BYTES
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        password_bytes = plain_password.encode("utf-8")[:72]
+        password_bytes = plain_password.encode("utf-8")[:PASSWORD_MAX_BYTES]
         return bcrypt.checkpw(password_bytes, hashed_password.encode("utf-8"))
     except Exception:
         return False
 
 
 def get_password_hash(password: str) -> str:
-    password_bytes = password.encode("utf-8")[:72]
+    password_bytes = password.encode("utf-8")
+    if len(password_bytes) > PASSWORD_MAX_BYTES:
+        raise ValueError(f"Password must be at most {PASSWORD_MAX_BYTES} bytes long")
     hashed = bcrypt.hashpw(password_bytes, bcrypt.gensalt(rounds=10))
     return hashed.decode("utf-8")
 
@@ -39,13 +43,20 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 
+def create_user_access_token(user: User) -> str:
+    return create_access_token(
+        {"sub": str(user.id), "ver": user.token_version or 0}
+    )
+
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+    credentials_exception = api_error(
+        401,
+        ErrorCode.SESSION_EXPIRED,
+        "Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -55,11 +66,12 @@ async def get_current_user(
         if sub is None:
             raise credentials_exception
         token_data = TokenData(user_id=int(sub))
+        token_version = int(payload.get("ver", 0))
     except (JWTError, ValueError):
         raise credentials_exception
 
     user = db.query(User).filter(User.id == token_data.user_id).first()
-    if user is None:
+    if user is None or (user.token_version or 0) != token_version:
         raise credentials_exception
 
     return user

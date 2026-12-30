@@ -7,7 +7,7 @@
       <div class="flex h-full">
         <div
           v-if="mobileOpen"
-          class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          class="fixed inset-0 z-40 touch-none bg-black/60 backdrop-blur-sm lg:hidden"
           @click="mobileOpen = false"
         ></div>
 
@@ -20,7 +20,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader @toggle-mobile="mobileOpen = !mobileOpen" />
-          <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <slot />
           </main>
         </div>
@@ -35,12 +35,15 @@ import { useRoute } from 'vue-router'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 import ChartsBackground from '../three/ChartsBackground.vue'
+import { useScrollLock } from '../../composables/useScrollLock'
 
 const STORAGE_KEY = 'vether_sidebar_collapsed'
 
 const route = useRoute()
 const collapsed = ref(localStorage.getItem(STORAGE_KEY) === '1')
 const mobileOpen = ref(false)
+
+useScrollLock(() => mobileOpen.value)
 
 const toggleCollapse = () => {
   collapsed.value = !collapsed.value

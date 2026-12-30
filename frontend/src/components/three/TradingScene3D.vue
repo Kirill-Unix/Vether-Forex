@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { getSceneDpr, isLowPowerDevice, LOW_POWER_FRAME_MS, prefersReducedMotion } from '../../utils/sceneQuality'
 
 const container = ref(null)
 
@@ -19,6 +20,8 @@ const BG = 0x05070d
 const TRACK_HALF_W = 11.5
 const CAR_Y = 0.11
 const CARS_TOTAL = 8
+const LOW_POWER_PARTICLE_COUNT = 500
+const FULL_PARTICLE_COUNT = 1800
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3)
@@ -206,6 +209,10 @@ const CENTER16 = new THREE.Vector3(0, 0, 16)
 
 let scene, camera, renderer, composer, bloomPass, clock
 let rafId
+let lowPower = false
+let reducedMotion = false
+let onContextLost = null
+let redrawFrame = null
 let chartGroups = []
 let satGroups = []
 let particles, particleGeo, particleSpeeds
@@ -713,7 +720,7 @@ const createSatellites = () => {
 }
 
 const createParticles = () => {
-  const count = 1800
+  const count = lowPower ? LOW_POWER_PARTICLE_COUNT : FULL_PARTICLE_COUNT
   const positions = new Float32Array(count * 3)
   const colors = new Float32Array(count * 3)
   particleSpeeds = new Float32Array(count)
@@ -2039,10 +2046,14 @@ const onResize = () => {
   camera.updateProjectionMatrix()
   renderer.setSize(w, h)
   if (composer) composer.setSize(w, h)
+  if (reducedMotion) redrawFrame?.(0)
 }
 
 const init = () => {
   if (!container.value) return
+
+  lowPower = isLowPowerDevice()
+  reducedMotion = prefersReducedMotion()
 
   scene = new THREE.Scene()
   scene.fog = new THREE.FogExp2(BG, 0.0011)
@@ -2050,9 +2061,13 @@ const init = () => {
   camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 3000)
   camera.position.set(0, 0, 36)
 
-  const dpr = Math.min(window.devicePixelRatio, 2)
+  const dpr = getSceneDpr(lowPower)
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+  renderer = new THREE.WebGLRenderer({
+    antialias: !lowPower,
+    alpha: false,
+    powerPreference: lowPower ? 'default' : 'high-performance',
+  })
   renderer.setPixelRatio(dpr)
   renderer.setSize(window.innerWidth, window.innerHeight)
   renderer.setClearColor(BG, 1)
@@ -2060,6 +2075,12 @@ const init = () => {
   renderer.toneMappingExposure = 1.12
   renderer.outputColorSpace = THREE.SRGBColorSpace
   container.value.appendChild(renderer.domElement)
+
+  onContextLost = (event) => {
+    event.preventDefault()
+    cleanup()
+  }
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false)
 
   clock = new THREE.Clock()
 
@@ -2100,28 +2121,27 @@ const init = () => {
   createRaceWorld()
   createBoard()
 
-  const w = window.innerWidth
-  const h = window.innerHeight
-  const rt = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), {
-    type: THREE.HalfFloatType,
-    samples: 4,
-  })
-  composer = new EffectComposer(renderer, rt)
-  composer.addPass(new RenderPass(scene, camera))
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.85, 0.62, 0.15)
-  composer.addPass(bloomPass)
+  if (!lowPower) {
+    const w = window.innerWidth
+    const h = window.innerHeight
+    const rt = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    })
+    composer = new EffectComposer(renderer, rt)
+    composer.addPass(new RenderPass(scene, camera))
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.85, 0.62, 0.15)
+    composer.addPass(bloomPass)
+  }
 
   window.addEventListener('resize', onResize)
   window.addEventListener('mousemove', onMouseMove)
 
   switchTo(0)
-  animate()
+  startLoop()
 }
 
-const animate = () => {
-  rafId = requestAnimationFrame(animate)
-
-  const dt = Math.min(clock.getDelta(), 0.05)
+const renderFrame = (dt) => {
   elapsed += dt
 
   updateDeck(dt)
@@ -2198,12 +2218,37 @@ const animate = () => {
   if (bloomPass) bloomPass.strength = 0.82 + flash * 0.55
 
   if (composer) composer.render()
+  else renderer.render(scene, camera)
+}
+
+redrawFrame = renderFrame
+
+const startLoop = () => {
+  if (reducedMotion) {
+    renderFrame(0.016)
+    return
+  }
+
+  let lastFrame = 0
+  const animate = (now = 0) => {
+    rafId = requestAnimationFrame(animate)
+    if (lowPower) {
+      if (now - lastFrame < LOW_POWER_FRAME_MS) return
+      lastFrame = now
+    }
+    renderFrame(Math.min(clock.getDelta(), 0.05))
+  }
+  rafId = requestAnimationFrame(animate)
 }
 
 const cleanup = () => {
   if (rafId) cancelAnimationFrame(rafId)
+  redrawFrame = null
   window.removeEventListener('resize', onResize)
   window.removeEventListener('mousemove', onMouseMove)
+  if (renderer?.domElement && onContextLost) {
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
+  }
 
   scene?.traverse((obj) => {
     if (obj.geometry) obj.geometry.dispose()
@@ -2214,8 +2259,26 @@ const cleanup = () => {
   })
   composer?.dispose?.()
   renderer?.dispose()
+  renderer?.forceContextLoss?.()
+  renderer?.domElement?.remove()
+  renderer = null
+  composer = null
+  bloomPass = null
+  scene = null
+  camera = null
+  clock = null
+  particles = null
+  particleGeo = null
+  particleSpeeds = null
 }
 
-onMounted(() => init())
+onMounted(() => {
+  try {
+    init()
+  } catch (error) {
+    console.warn('3D scene disabled:', error)
+    cleanup()
+  }
+})
 onUnmounted(() => cleanup())
 </script>

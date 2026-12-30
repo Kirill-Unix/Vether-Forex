@@ -1,6 +1,21 @@
-from pydantic import BaseModel
-from datetime import datetime
-from typing import Optional
+from datetime import date, datetime
+from typing import Annotated, Optional
+from pydantic import BaseModel, BeforeValidator
+
+
+def normalize_date_or_datetime(value: object) -> object:
+    if isinstance(value, str):
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError:
+            return value
+        return datetime(parsed.year, parsed.month, parsed.day)
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return datetime(value.year, value.month, value.day)
+    return value
+
+
+TradeDate = Annotated[Optional[datetime], BeforeValidator(normalize_date_or_datetime)]
 
 
 class TradeBase(BaseModel):
@@ -15,8 +30,8 @@ class TradeBase(BaseModel):
     rr_ratio: Optional[float] = None
     status: str = "open"
     outcome: Optional[str] = None
-    entry_date: Optional[datetime] = None
-    exit_date: Optional[datetime] = None
+    entry_date: TradeDate = None
+    exit_date: TradeDate = None
     strategy_used: Optional[str] = None
     timeframe: Optional[str] = None
     setup_type: Optional[str] = None
@@ -42,8 +57,8 @@ class TradeUpdate(BaseModel):
     rr_ratio: Optional[float] = None
     status: Optional[str] = None
     outcome: Optional[str] = None
-    entry_date: Optional[datetime] = None
-    exit_date: Optional[datetime] = None
+    entry_date: TradeDate = None
+    exit_date: TradeDate = None
     strategy_used: Optional[str] = None
     timeframe: Optional[str] = None
     setup_type: Optional[str] = None

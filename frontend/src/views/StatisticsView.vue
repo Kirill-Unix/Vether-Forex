@@ -8,7 +8,7 @@
               v-for="preset in presets"
               :key="preset.key"
               type="button"
-              class="rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-300"
+              class="rounded-lg px-3 py-2 text-xs font-medium transition-all duration-300 sm:py-1.5"
               :class="activePreset === preset.key
                 ? 'bg-gradient-to-r from-vether-primary to-vether-primary-light text-black shadow-glow'
                 : 'text-vether-text-secondary hover:text-vether-text'"
@@ -22,22 +22,22 @@
             <input
               v-model="filters.month"
               type="month"
-              class="input-field w-full py-2 font-mono text-xs [color-scheme:dark] lg:w-auto"
+              class="input-field w-full py-2 font-mono text-base [color-scheme:dark] sm:text-xs lg:w-auto"
               :aria-label="t('stats.monthLabel')"
               @change="applyMonth"
             />
-            <div class="flex items-center gap-2">
+            <div class="flex flex-col gap-2 min-[360px]:flex-row min-[360px]:items-center">
               <input
                 v-model="filters.from"
                 type="date"
-                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                class="input-field min-w-0 flex-1 px-2 py-2 font-mono text-base [color-scheme:dark] sm:px-4 sm:text-xs lg:w-auto lg:flex-none"
                 :aria-label="t('stats.from')"
               />
-              <span class="text-xs text-vether-text-secondary">—</span>
+              <span class="hidden text-xs text-vether-text-secondary min-[360px]:inline">—</span>
               <input
                 v-model="filters.to"
                 type="date"
-                class="input-field min-w-0 flex-1 py-2 font-mono text-xs [color-scheme:dark] lg:w-auto lg:flex-none"
+                class="input-field min-w-0 flex-1 px-2 py-2 font-mono text-base [color-scheme:dark] sm:px-4 sm:text-xs lg:w-auto lg:flex-none"
                 :aria-label="t('stats.to')"
               />
             </div>
@@ -47,14 +47,16 @@
           </div>
         </div>
 
+        <p v-if="dateError" class="mt-2 text-xs text-vether-accent" role="alert">{{ dateError }}</p>
+
         <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-vether-text-secondary">
           <span class="uppercase tracking-wider">{{ t('stats.period') }}:</span>
           <span class="font-mono text-vether-text">{{ periodLabel }}</span>
-          <span v-if="loading" class="text-vether-primary-light">{{ t('login.loading') }}</span>
+          <span v-if="loading" class="text-vether-primary-light">{{ t('common.loading') }}</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           :title="t('dashboard.totalTrades')"
           :value="detailed.totalTrades"
@@ -83,32 +85,55 @@
 
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="glass-card p-3 sm:p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.winningTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-success">{{ detailed.winningTrades }}</p>
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.winningTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-success sm:text-2xl">{{ detailed.winningTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.losingTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-danger">{{ detailed.losingTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.losingTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-danger sm:text-2xl">{{ detailed.losingTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.breakevenTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-warning">{{ detailed.breakevenTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.breakevenTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-warning sm:text-2xl">{{ detailed.breakevenTrades }}</p>
         </div>
-        <div class="glass-card p-4">
-          <p class="text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.openTrades') }}</p>
-          <p class="mt-1 text-2xl font-bold text-vether-primary-light">{{ detailed.openTrades }}</p>
+        <div class="glass-card p-3 sm:p-4">
+          <p class="text-[10px] uppercase leading-tight tracking-wider text-vether-text-secondary sm:text-xs">{{ t('stats.openTrades') }}</p>
+          <p class="mt-1 text-xl font-bold text-vether-primary-light sm:text-2xl">{{ detailed.openTrades }}</p>
         </div>
       </div>
 
-      <div v-if="isEmpty" class="glass-card p-10 text-center">
-        <p class="text-vether-text-secondary">{{ isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet') }}</p>
-        <router-link v-if="!isFiltered" to="/journal" class="btn-primary mt-4 inline-flex">
-          {{ t('stats.goToJournal') }}
-        </router-link>
+      <div v-if="loadError" class="glass-card flex flex-col items-center gap-3 p-10 text-center">
+        <p class="text-vether-text-secondary">{{ t('common.loadError') }}</p>
+        <button type="button" class="btn-secondary px-4 py-2 text-sm" @click="retryFetch">
+          {{ t('common.retry') }}
+        </button>
+      </div>
+
+      <div v-else-if="loading && isEmpty" class="glass-card flex items-center justify-center gap-2 p-10 text-sm text-vether-text-secondary">
+        <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        {{ t('common.loading') }}
+      </div>
+
+      <div v-else-if="isEmpty" class="glass-card">
+        <EmptyState :title="isFiltered ? t('stats.emptyPeriod') : t('stats.noTradesYet')">
+          <template #icon>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </template>
+          <template v-if="!isFiltered" #action>
+            <router-link to="/journal" class="btn-primary inline-flex items-center px-5 py-2.5 text-sm">
+              {{ t('stats.goToJournal') }}
+            </router-link>
+          </template>
+        </EmptyState>
       </div>
 
       <template v-else>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -276,14 +301,14 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <h3 class="mb-5 text-lg font-semibold">{{ t('stats.byPair') }}</h3>
             <div v-if="detailed.byPair.length" class="space-y-4">
               <div
                 v-for="row in detailed.byPair"
                 :key="row.pair"
-                class="grid grid-cols-[4.2rem_1fr_4.2rem] items-center gap-2 sm:grid-cols-[5rem_1fr_5.5rem] sm:gap-3"
+                class="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:gap-3"
               >
                 <div class="min-w-0">
                   <p class="truncate font-mono text-xs font-semibold">{{ row.pair }}</p>
@@ -303,7 +328,7 @@
                   ></div>
                 </div>
                 <span
-                  class="text-right font-mono text-xs font-semibold"
+                  class="whitespace-nowrap pl-1 text-right font-mono text-xs font-semibold"
                   :class="row.profit >= 0 ? 'text-vether-success' : 'text-vether-danger'"
                 >
                   {{ formatMoney(row.profit, true) }}
@@ -342,7 +367,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
           <div class="glass-card p-4 sm:p-6 lg:col-span-2">
             <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-lg font-semibold">{{ periodChart.title }}</h3>
@@ -399,25 +424,25 @@
           <div class="glass-card p-4 sm:p-6">
             <h3 class="mb-4 text-lg font-semibold">{{ t('stats.keyMetrics') }}</h3>
             <dl class="space-y-3 text-sm">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.avgWin') }}</dt>
                 <dd class="font-mono font-semibold text-vether-success">{{ formatMoney(detailed.avgWin, true) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.avgLoss') }}</dt>
                 <dd class="font-mono font-semibold text-vether-danger">{{ formatMoney(detailed.avgLoss) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.profitFactor') }}</dt>
                 <dd class="font-mono font-semibold">
                   {{ detailed.profitFactor === null ? '—' : detailed.profitFactor.toFixed(2) }}
                 </dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.grossProfit') }}</dt>
                 <dd class="font-mono font-semibold text-vether-success">{{ formatMoney(detailed.grossProfit, true) }}</dd>
               </div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-3">
                 <dt class="text-vether-text-secondary">{{ t('stats.grossLoss') }}</dt>
                 <dd class="font-mono font-semibold text-vether-danger">-{{ formatMoney(detailed.grossLoss) }}</dd>
               </div>
@@ -428,40 +453,40 @@
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div class="glass-card p-4 sm:p-5">
             <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.bestTrade') }}</p>
-            <div v-if="detailed.bestTrade" class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-success/15 text-vether-success">
+            <div v-if="detailed.bestTrade" class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-success/15 text-vether-success">
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                 </span>
-                <div>
-                  <p class="font-semibold">{{ detailed.bestTrade.pair }}</p>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ detailed.bestTrade.pair }}</p>
                   <p class="text-xs text-vether-text-secondary">{{ detailed.bestTrade.direction }}</p>
                 </div>
               </div>
-              <span class="font-mono text-lg font-bold text-vether-success">
+              <span class="shrink-0 font-mono text-base font-bold text-vether-success sm:text-lg">
                 {{ formatMoney(detailed.bestTrade.profitLoss, true) }}
               </span>
             </div>
             <p v-else class="text-sm text-vether-text-secondary">{{ t('stats.noClosedTrades') }}</p>
           </div>
 
-          <div class="glass-card p-5">
+          <div class="glass-card p-4 sm:p-5">
             <p class="mb-3 text-xs uppercase tracking-wider text-vether-text-secondary">{{ t('stats.worstTrade') }}</p>
-            <div v-if="detailed.worstTrade" class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-vether-danger/15 text-vether-danger">
+            <div v-if="detailed.worstTrade" class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vether-danger/15 text-vether-danger">
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6" />
                   </svg>
                 </span>
-                <div>
-                  <p class="font-semibold">{{ detailed.worstTrade.pair }}</p>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ detailed.worstTrade.pair }}</p>
                   <p class="text-xs text-vether-text-secondary">{{ detailed.worstTrade.direction }}</p>
                 </div>
               </div>
-              <span class="font-mono text-lg font-bold text-vether-danger">
+              <span class="shrink-0 font-mono text-base font-bold text-vether-danger sm:text-lg">
                 {{ formatMoney(detailed.worstTrade.profitLoss, true) }}
               </span>
             </div>
@@ -474,9 +499,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import StatCard from '../components/dashboard/StatCard.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { formatDateOnly, formatMonth as formatMonthValue, formatMoney } from '../utils/format'
@@ -514,9 +540,19 @@ const emptyDetailed = () => ({
 
 const detailed = ref(emptyDetailed())
 const loading = ref(false)
+const loadError = ref(false)
 const appliedRange = ref({ start: null, end: null })
+const requestedRange = ref({ start: null, end: null })
 const activePreset = ref('all')
 const filters = ref({ month: '', from: '', to: '' })
+const dateError = ref('')
+
+watch(
+  () => [filters.value.from, filters.value.to],
+  () => {
+    dateError.value = ''
+  }
+)
 const selectedIndex = ref(null)
 
 const presets = [
@@ -726,13 +762,19 @@ const selectedTrade = computed(() => {
   }
 })
 
+let statsRequestSeq = 0
+
 const fetchDetailed = async (start = null, end = null) => {
+  const seq = ++statsRequestSeq
+  requestedRange.value = { start, end }
   loading.value = true
+  loadError.value = false
   try {
     const params = {}
     if (start) params.start_date = start
     if (end) params.end_date = end
     const response = await api.get('/trades/stats/detailed', { params })
+    if (seq !== statsRequestSeq) return
     const raw = response.data || {}
     const merged = {
       ...emptyDetailed(),
@@ -767,17 +809,23 @@ const fetchDetailed = async (start = null, end = null) => {
     filters.value.month = sameMonth && startsFirst && endsLast ? range.start.slice(0, 7) : ''
 
     selectedIndex.value = merged.equityCurve.length ? merged.equityCurve.length : null
-  } catch (error) {
+  } catch {
+    if (seq !== statsRequestSeq) return
     detailed.value = emptyDetailed()
     selectedIndex.value = null
-    console.error('Failed to fetch detailed statistics:', error)
+    loadError.value = true
   } finally {
-    loading.value = false
+    if (seq === statsRequestSeq) loading.value = false
   }
+}
+
+const retryFetch = () => {
+  fetchDetailed(requestedRange.value.start, requestedRange.value.end)
 }
 
 const applyRange = (start, end, presetKey) => {
   activePreset.value = presetKey
+  dateError.value = ''
   fetchDetailed(start, end)
 }
 
@@ -820,7 +868,10 @@ const applyMonth = () => {
 const applyCustom = () => {
   const start = filters.value.from || null
   const end = filters.value.to || null
-  if (start && end && start > end) return
+  if (start && end && start > end) {
+    dateError.value = t('stats.dateRangeError')
+    return
+  }
   applyRange(start, end, 'custom')
 }
 
