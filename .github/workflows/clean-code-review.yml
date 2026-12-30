@@ -1,63 +1,41 @@
 name: Clean Code Review
 
 on:
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: 'Pull request number to review'
-        required: true
-        type: string
+  pull_request_target:
+    types: [labeled]
 
 permissions:
   contents: read
 
 concurrency:
-  group: clean-code-review-${{ inputs.pr }}
+  group: clean-code-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   clean_code_review:
     name: clean-code-review
     runs-on: ubuntu-latest
+    if: github.event.label.name == 'ready-for-review' && github.event.pull_request.state == 'open'
     permissions:
       contents: read
       pull-requests: write
       issues: write
     steps:
-      - name: Resolve pull request refs
-        id: pr
+      - name: Verify labeler permission
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR_INPUT: ${{ inputs.pr }}
-          SELECTED_REF: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LABELER: ${{ github.actor }}
         run: |
           set -euo pipefail
-          pr_json="$(gh pr view "$PR_INPUT" --json number,state,headRefName,headRefOid,baseRefOid)"
-          head_ref="$(jq -r .headRefName <<<"$pr_json")"
-          pr_state="$(jq -r .state <<<"$pr_json")"
-          if [ "$pr_state" != "OPEN" ]; then
-            echo "::error::Pull request #$PR_INPUT is $pr_state"
+          permission="$(gh api "repos/$REPO/collaborators/$LABELER/permission" --jq .permission 2>/dev/null || echo none)"
+          if [ "$permission" != "admin" ] && [ "$permission" != "write" ]; then
+            echo "::error::Only write/admin collaborators can start the review; label added by '$LABELER' (permission: $permission)"
             exit 1
           fi
-          if [ "$head_ref" != "$SELECTED_REF" ]; then
-            echo "::error::Dispatch this workflow on the PR head branch '$head_ref' (selected: '$SELECTED_REF')"
-            exit 1
-          fi
-          head_sha="$(jq -r .headRefOid <<<"$pr_json")"
-          base_sha="$(jq -r .baseRefOid <<<"$pr_json")"
-          remote_sha="$(git ls-remote "https://github.com/$GH_REPO.git" "refs/heads/$head_ref" | cut -f1)"
-          if [ "$remote_sha" != "$head_sha" ]; then
-            echo "::error::PR head moved while resolving refs; re-run the workflow"
-            exit 1
-          fi
-          {
-            echo "head_sha=$head_sha"
-            echo "base_sha=$base_sha"
-          } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.pr.outputs.head_sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -66,6 +44,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ inputs.pr }}
-          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/clean_code_review.py --repo . --base "$BASE_SHA" --pr "$PR_NUMBER" --publish
