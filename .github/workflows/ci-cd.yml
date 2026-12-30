@@ -71,16 +71,13 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [backend, frontend, clean_code_review]
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     steps:
       - name: Check required jobs
         run: |
           test "${{ needs.backend.result }}" = "success"
           test "${{ needs.frontend.result }}" = "success"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            test "${{ needs.clean_code_review.result }}" = "success"
-          fi
 
   deploy-dev:
     needs: ci

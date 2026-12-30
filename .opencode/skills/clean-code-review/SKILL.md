@@ -29,7 +29,7 @@ The repository enforces Clean Code as a required CI stage:
 
 - `.github/workflows/ci-cd.yml` runs the `clean-code-review` job on every pull request targeting `dev`, `stage`, or `main`.
 - The job runs `scripts/clean_code_review.py`, which uses this skill's scanner on the PR diff. It writes the findings into a single PR comment marked with `<!-- clean-code-review -->` and exits non-zero when violations exist.
-- The `ci` job requires `clean-code-review` to pass, and `clean-code-review` is a required status check on protected branches. `owner-approval-gate` also refuses to pass until `clean-code-review` is green on the current head commit.
+- `clean-code-review` is a required status check on protected branches, and `owner-approval-gate` also refuses to pass until `clean-code-review` is green on the current head commit.
 - The author fixes the findings, pushes a new commit, and the check runs again automatically. Once it is green, the owner can approve and the PR can be merged.
 - The workflow comment covers mechanical rules. Semantic findings from this skill can be published locally into the same PR comment with:
   ```bash
