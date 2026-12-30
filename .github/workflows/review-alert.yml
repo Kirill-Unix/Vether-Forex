@@ -45,7 +45,7 @@ jobs:
           if [ -z "$REVIEWER_MAP" ]; then
             REVIEWER_MAP='{}'
           fi
-          reviewers="$(gh pr view "$PR_NUMBER" --json reviewRequests --jq '[.reviewRequests[].login] | join(" ")')"
+          reviewers="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json reviewRequests --jq '[.reviewRequests[].login] | join(" ")')"
           if [ -z "$reviewers" ]; then
             reviewers="Kirill-Unix"
           fi
