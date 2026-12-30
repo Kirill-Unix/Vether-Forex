@@ -25,12 +25,14 @@ By default, the skill **only reviews and reports**. Do not edit files until the 
 
 ## CI/CD integration
 
-The repository enforces Clean Code as a required CI stage:
+The repository enforces Clean Code as a required CI stage with a **manual** re-run policy driven by the `ready-for-review` label:
 
-- `.github/workflows/clean-code-review.yml` runs the `clean-code-review` job on every pull request targeting `dev`, `stage`, or `main`.
-- The job runs `scripts/clean_code_review.py`, which uses this skill's scanner on the PR diff. It writes the findings into a single PR comment marked with `<!-- clean-code-review -->` and exits non-zero when violations exist.
-- `clean-code-review` is a required status check on protected branches, and `owner-approval-gate` also refuses to pass until `clean-code-review` is green on the current head commit.
-- The author fixes the findings, pushes a new commit, and the check runs again automatically. Once it is green, the owner can approve and the PR can be merged.
+- `.github/workflows/clean-code-review.yml` runs only on `pull_request_target: labeled` when the `ready-for-review` label is added to an open PR. There is no automatic run on new pushes.
+- The job verifies the labeler has `write`/`admin` permission (otherwise the check fails), checks out the PR head SHA and runs `scripts/clean_code_review.py`, which uses this skill's scanner on the PR diff. It writes the findings into a single PR comment marked with `<!-- clean-code-review -->` and exits non-zero when violations exist, so the required check turns red.
+- `clean-code-review` is a required status check on protected branches. After a new push the check is absent on the new head commit, so the PR stays blocked until someone removes and re-adds the `ready-for-review` label to trigger a fresh review run.
+- `owner-approval-gate` waits indefinitely for a `clean-code-review` check run to appear on the current head commit, then requires it to be green before evaluating approval.
+- The author fixes the findings and pushes a new commit; a reviewer re-adds the label. Once the check is green, the owner can approve and the PR can be merged.
+- Because the trigger is `pull_request_target`, the workflow version from the base branch is used and the check run is associated with the PR, so it satisfies branch protection (unlike `workflow_dispatch` runs, whose check runs live in a separate check suite and do not count as required checks).
 - The workflow comment covers mechanical rules. Semantic findings from this skill can be published locally into the same PR comment with:
   ```bash
   python3 scripts/clean_code_review.py --repo . --base <base> --pr <number> --publish --report-file <report.md>
