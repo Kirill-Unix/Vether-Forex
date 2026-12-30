@@ -48,8 +48,6 @@ jobs:
           ветка: ${HEAD_REF} → ${BASE_REF}
           метку ready-for-review поставил: ${LABELER} (${permission})
 
-          Запуск ревью: Actions → Clean Code Review → Run workflow
-          branch: ${HEAD_REF} · pr: ${PR_NUMBER}
           ${PR_URL}"
           curl -fsS "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TG_CHAT}" \
