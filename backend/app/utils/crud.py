@@ -1,7 +1,8 @@
 from typing import Any, Dict, Type, TypeVar
 
-from fastapi import HTTPException
 from sqlalchemy.orm import Session
+
+from app.utils.errors import ErrorCode, api_error
 
 ModelT = TypeVar("ModelT")
 
@@ -19,7 +20,7 @@ def get_owned_or_404(
         .first()
     )
     if item is None:
-        raise HTTPException(status_code=404, detail=not_found_detail)
+        raise api_error(404, ErrorCode.NOT_FOUND, not_found_detail)
     return item
 
 

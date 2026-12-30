@@ -164,34 +164,24 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
 import EmptyState from '../components/common/EmptyState.vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import { formatDate as formatDateValue, formatMoney } from '../utils/format'
+import { useFetchList } from '../composables/useFetchList'
 
 const { t, locale } = useI18n()
 
-const recentTrades = ref([])
-const loading = ref(true)
-const loadError = ref(false)
+const RECENT_TRADES_LIMIT = 5
 
 const formatDate = (value) => formatDateValue(value, locale.value)
 
-const fetchRecentTrades = async () => {
-  loading.value = true
-  loadError.value = false
-  try {
-    const response = await api.get('/trades/?limit=5')
-    recentTrades.value = response.data || []
-  } catch (error) {
-    console.error('Failed to fetch trades:', error)
-    loadError.value = true
-  } finally {
-    loading.value = false
-  }
-}
+const { items: recentTrades, loading, loadError, load: fetchRecentTrades } = useFetchList(async () => {
+  const response = await api.get('/trades/', { params: { limit: RECENT_TRADES_LIMIT } })
+  return response.data
+})
 
 onMounted(() => {
   fetchRecentTrades()

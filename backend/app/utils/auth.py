@@ -2,13 +2,14 @@ from datetime import datetime, timedelta
 from typing import Optional
 import bcrypt
 from jose import JWTError, jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import TokenData
+from app.utils.errors import ErrorCode, api_error
 from app.utils.password import PASSWORD_MAX_BYTES
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
@@ -52,9 +53,10 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+    credentials_exception = api_error(
+        401,
+        ErrorCode.SESSION_EXPIRED,
+        "Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
 

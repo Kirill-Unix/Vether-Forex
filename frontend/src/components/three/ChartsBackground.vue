@@ -9,6 +9,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { getSceneDpr, isLowPowerDevice, LOW_POWER_FRAME_MS, prefersReducedMotion } from '../../utils/sceneQuality'
 
 const container = ref(null)
 
@@ -21,6 +22,8 @@ const FLOOR_Y = -9
 const CENTER_Y = 4
 const BASE_PRICE = 1.085
 const DISPLAY_RANGE = 0.014
+const LOW_POWER_DUST_COUNT = 150
+const FULL_DUST_COUNT = 420
 
 let scene, camera, renderer, composer, bloomPass, chart
 let chartMeta = null
@@ -288,7 +291,6 @@ const buildChart = () => {
   group.add(backdropGrid)
 
   const last = candles[count - 1]
-  const first = candles[0]
 
   let buyIdx = 0
   let sellIdx = 0
@@ -624,9 +626,9 @@ const init = () => {
   camera.position.set(0, 8.5, getCameraDistance())
   camera.lookAt(0, 3.5, 0)
 
-  lowPower = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
-  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const dpr = Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2)
+  lowPower = isLowPowerDevice()
+  reducedMotion = prefersReducedMotion()
+  const dpr = getSceneDpr(lowPower)
 
   renderer = new THREE.WebGLRenderer({
     antialias: !lowPower,
@@ -683,7 +685,7 @@ const init = () => {
   }
 
   const dustGeo = new THREE.BufferGeometry()
-  const dustCount = lowPower ? 150 : 420
+  const dustCount = lowPower ? LOW_POWER_DUST_COUNT : FULL_DUST_COUNT
   const dustPositions = new Float32Array(dustCount * 3)
   const drand = mulberry32(777)
   for (let i = 0; i < dustCount; i++) {
@@ -756,7 +758,7 @@ const init = () => {
   const animate = (now = 0) => {
     rafId = requestAnimationFrame(animate)
     if (lowPower) {
-      if (now - lastFrame < 32) return
+      if (now - lastFrame < LOW_POWER_FRAME_MS) return
       lastFrame = now
     }
     renderFrame()

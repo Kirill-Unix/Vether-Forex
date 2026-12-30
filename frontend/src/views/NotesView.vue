@@ -289,8 +289,7 @@ const handleSubmit = async () => {
     toast.success(t('common.saved'))
     closeModal()
     fetchNotes({ silent: true })
-  } catch (error) {
-    console.error('Failed to save note:', error)
+  } catch {
     saveError.value = t('common.saveError')
   } finally {
     saving.value = false

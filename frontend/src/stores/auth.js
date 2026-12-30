@@ -61,7 +61,9 @@ export const useAuthStore = defineStore('auth', () => {
       const response = await api.get('/auth/me')
       user.value = response.data
     } catch (error) {
-      logout()
+      if (error?.response?.status === 401) {
+        logout()
+      }
     }
   }
 

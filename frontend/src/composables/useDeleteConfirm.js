@@ -24,7 +24,7 @@ export const useDeleteConfirm = ({ remove, successMessage, onDeleted }) => {
       pendingDelete.value = null
       toast.success(successMessage())
       onDeleted?.()
-    } catch (error) {
+    } catch {
       toast.error(t('common.deleteError'))
     } finally {
       deleting.value = false

@@ -167,7 +167,7 @@ const handleSave = async () => {
       systemId.value = response.data.id
     }
     toast.success(t('system.savedAlert'))
-  } catch (error) {
+  } catch {
     toast.error(t('system.saveErrorAlert'))
   } finally {
     saving.value = false
@@ -184,7 +184,7 @@ const fetchTradingSystem = async () => {
       system.value = data[0]
       systemId.value = data[0].id
     }
-  } catch (error) {
+  } catch {
     loadError.value = true
   } finally {
     loading.value = false

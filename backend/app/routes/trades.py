@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from typing import Dict, List, Optional, Set
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.trade import TradeCreate, TradeResponse, TradeUpdate
 from app.utils.auth import get_current_user
 from app.utils.crud import apply_partial_update, get_owned_or_404
+from app.utils.errors import ErrorCode, api_error
 
 router = APIRouter(prefix="/trades", tags=["Trades"])
 
@@ -257,7 +258,7 @@ async def get_detailed_statistics(
     current_user: User = Depends(get_current_user),
 ):
     if start_date and end_date and start_date > end_date:
-        raise HTTPException(status_code=400, detail="start_date must be before end_date")
+        raise api_error(400, ErrorCode.DATE_RANGE, "start_date must be before end_date")
 
     all_trades = db.query(Trade).filter(Trade.user_id == current_user.id).all()
     all_trades = filter_trades_by_period(all_trades, start_date, end_date)

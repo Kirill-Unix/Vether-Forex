@@ -476,6 +476,12 @@ const resolveTradeStatus = ({ exitPrice, profitLoss }) => {
   return exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
 }
 
+const resolveDateValue = (formDate, originalValue, isEditing) => {
+  if (!formDate) return isEditing ? null : undefined
+  if (originalValue && String(originalValue).slice(0, 10) === formDate) return originalValue
+  return formDate
+}
+
 const buildTradePayload = () => {
   const form = newTrade.value
   const exitPrice = toNumberOrNull(form.exit_price)
@@ -493,8 +499,11 @@ const buildTradePayload = () => {
     status: resolveTradeStatus({ exitPrice, profitLoss }),
     notes: form.notes
   }
-  if (form.entry_date) payload.entry_date = form.entry_date
-  if (form.exit_date) payload.exit_date = form.exit_date
+  const isEditing = Boolean(editingTrade.value)
+  const entryDate = resolveDateValue(form.entry_date, editingTrade.value?.entry_date, isEditing)
+  if (entryDate !== undefined) payload.entry_date = entryDate
+  const exitDate = resolveDateValue(form.exit_date, editingTrade.value?.exit_date, isEditing)
+  if (exitDate !== undefined) payload.exit_date = exitDate
   return payload
 }
 
@@ -513,7 +522,7 @@ const handleSubmit = async () => {
     closeModal()
     newTrade.value = createEmptyTrade()
     fetchTrades({ silent: true })
-  } catch (error) {
+  } catch {
     saveError.value = t('common.saveError')
   } finally {
     saving.value = false
@@ -530,8 +539,7 @@ const fetchTrades = async ({ silent = false } = {}) => {
     const data = response.data || []
     hasMore.value = data.length > PAGE_SIZE
     trades.value = data.slice(0, PAGE_SIZE)
-  } catch (error) {
-    console.error('Failed to fetch trades:', error)
+  } catch {
     if (!silent) loadError.value = true
     else toast.error(t('common.refreshError'))
   } finally {
@@ -549,8 +557,7 @@ const loadMore = async () => {
     const data = response.data || []
     hasMore.value = data.length > PAGE_SIZE
     trades.value = [...trades.value, ...data.slice(0, PAGE_SIZE)]
-  } catch (error) {
-    console.error('Failed to load more trades:', error)
+  } catch {
     toast.error(t('common.loadError'))
   } finally {
     loadingMore.value = false

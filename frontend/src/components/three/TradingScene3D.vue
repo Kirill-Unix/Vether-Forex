@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { getSceneDpr, isLowPowerDevice, LOW_POWER_FRAME_MS, prefersReducedMotion } from '../../utils/sceneQuality'
 
 const container = ref(null)
 
@@ -19,6 +20,8 @@ const BG = 0x05070d
 const TRACK_HALF_W = 11.5
 const CAR_Y = 0.11
 const CARS_TOTAL = 8
+const LOW_POWER_PARTICLE_COUNT = 500
+const FULL_PARTICLE_COUNT = 1800
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3)
@@ -717,7 +720,7 @@ const createSatellites = () => {
 }
 
 const createParticles = () => {
-  const count = lowPower ? 500 : 1800
+  const count = lowPower ? LOW_POWER_PARTICLE_COUNT : FULL_PARTICLE_COUNT
   const positions = new Float32Array(count * 3)
   const colors = new Float32Array(count * 3)
   particleSpeeds = new Float32Array(count)
@@ -2049,8 +2052,8 @@ const onResize = () => {
 const init = () => {
   if (!container.value) return
 
-  lowPower = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
-  reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  lowPower = isLowPowerDevice()
+  reducedMotion = prefersReducedMotion()
 
   scene = new THREE.Scene()
   scene.fog = new THREE.FogExp2(BG, 0.0011)
@@ -2058,7 +2061,7 @@ const init = () => {
   camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 3000)
   camera.position.set(0, 0, 36)
 
-  const dpr = Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2)
+  const dpr = getSceneDpr(lowPower)
 
   renderer = new THREE.WebGLRenderer({
     antialias: !lowPower,
@@ -2230,7 +2233,7 @@ const startLoop = () => {
   const animate = (now = 0) => {
     rafId = requestAnimationFrame(animate)
     if (lowPower) {
-      if (now - lastFrame < 32) return
+      if (now - lastFrame < LOW_POWER_FRAME_MS) return
       lastFrame = now
     }
     renderFrame(Math.min(clock.getDelta(), 0.05))

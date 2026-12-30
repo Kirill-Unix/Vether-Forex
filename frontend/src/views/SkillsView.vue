@@ -284,8 +284,7 @@ const handleSubmit = async () => {
     toast.success(t('common.saved'))
     closeModal()
     fetchSkills({ silent: true })
-  } catch (error) {
-    console.error('Failed to save skill:', error)
+  } catch {
     saveError.value = t('common.saveError')
   } finally {
     saving.value = false

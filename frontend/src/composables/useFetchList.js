@@ -16,7 +16,7 @@ export const useFetchList = (fetchItems) => {
     }
     try {
       items.value = (await fetchItems()) || []
-    } catch (error) {
+    } catch {
       if (!silent) loadError.value = true
       else toast.error(t('common.refreshError'))
     } finally {

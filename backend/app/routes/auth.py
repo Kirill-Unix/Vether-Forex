@@ -4,7 +4,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -30,7 +30,8 @@ from app.utils.auth import (
     get_password_hash,
     verify_password,
 )
-from app.utils.password import validate_password_strength
+from app.utils.errors import ErrorCode, api_error
+from app.utils.password import PasswordPolicyError, validate_password_strength
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
@@ -41,8 +42,8 @@ RESET_CODE_MAX_ATTEMPTS = 5
 def ensure_password_policy(password: str) -> None:
     try:
         validate_password_strength(password)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+    except PasswordPolicyError as exc:
+        raise api_error(400, exc.code, str(exc)) from exc
 
 
 def hash_reset_code(code: str) -> str:
@@ -86,16 +87,10 @@ async def register(user: UserCreate, db: Session = Depends(get_db)):
     ensure_password_policy(user.password)
 
     if db.query(User).filter(User.email == user.email).first():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered",
-        )
+        raise api_error(400, ErrorCode.EMAIL_TAKEN, "Email already registered")
 
     if db.query(User).filter(User.username == user.username).first():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already taken",
-        )
+        raise api_error(400, ErrorCode.USERNAME_TAKEN, "Username already taken")
 
     db_user = User(
         email=user.email,
@@ -115,9 +110,10 @@ async def login(
 ):
     user = db.query(User).filter(User.username == form_data.username).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+        raise api_error(
+            401,
+            ErrorCode.WRONG_CREDENTIALS,
+            "Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -163,7 +159,7 @@ async def reset_password(
     code = payload.code.strip()
 
     if len(code) != 6 or not code.isdigit():
-        raise HTTPException(status_code=400, detail="Invalid or expired code")
+        raise api_error(400, ErrorCode.INVALID_CODE, "Invalid or expired code")
 
     ensure_password_policy(payload.new_password)
 
@@ -172,12 +168,12 @@ async def reset_password(
     reset_code = find_active_reset_code(db, user.id, now) if user else None
 
     if not reset_code or reset_code.attempts >= RESET_CODE_MAX_ATTEMPTS:
-        raise HTTPException(status_code=400, detail="Invalid or expired code")
+        raise api_error(400, ErrorCode.INVALID_CODE, "Invalid or expired code")
 
     if not hmac.compare_digest(reset_code.code_hash, hash_reset_code(code)):
         reset_code.attempts += 1
         db.commit()
-        raise HTTPException(status_code=400, detail="Invalid or expired code")
+        raise api_error(400, ErrorCode.INVALID_CODE, "Invalid or expired code")
 
     user.hashed_password = get_password_hash(payload.new_password)
     user.token_version = (user.token_version or 0) + 1
@@ -196,14 +192,15 @@ async def change_password(
     current_user: User = Depends(get_current_user),
 ):
     if not verify_password(payload.current_password, current_user.hashed_password):
-        raise HTTPException(status_code=400, detail="Incorrect current password")
+        raise api_error(400, ErrorCode.WRONG_CURRENT_PASSWORD, "Incorrect current password")
 
     ensure_password_policy(payload.new_password)
 
     if payload.new_password == payload.current_password:
-        raise HTTPException(
-            status_code=400,
-            detail="New password must be different from the current one",
+        raise api_error(
+            400,
+            ErrorCode.SAME_PASSWORD,
+            "New password must be different from the current one",
         )
 
     current_user.hashed_password = get_password_hash(payload.new_password)

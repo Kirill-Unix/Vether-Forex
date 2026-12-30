@@ -542,6 +542,7 @@ const detailed = ref(emptyDetailed())
 const loading = ref(false)
 const loadError = ref(false)
 const appliedRange = ref({ start: null, end: null })
+const requestedRange = ref({ start: null, end: null })
 const activePreset = ref('all')
 const filters = ref({ month: '', from: '', to: '' })
 const dateError = ref('')
@@ -765,6 +766,7 @@ let statsRequestSeq = 0
 
 const fetchDetailed = async (start = null, end = null) => {
   const seq = ++statsRequestSeq
+  requestedRange.value = { start, end }
   loading.value = true
   loadError.value = false
   try {
@@ -807,7 +809,7 @@ const fetchDetailed = async (start = null, end = null) => {
     filters.value.month = sameMonth && startsFirst && endsLast ? range.start.slice(0, 7) : ''
 
     selectedIndex.value = merged.equityCurve.length ? merged.equityCurve.length : null
-  } catch (error) {
+  } catch {
     if (seq !== statsRequestSeq) return
     detailed.value = emptyDetailed()
     selectedIndex.value = null
@@ -818,7 +820,7 @@ const fetchDetailed = async (start = null, end = null) => {
 }
 
 const retryFetch = () => {
-  fetchDetailed(appliedRange.value.start, appliedRange.value.end)
+  fetchDetailed(requestedRange.value.start, requestedRange.value.end)
 }
 
 const applyRange = (start, end, presetKey) => {

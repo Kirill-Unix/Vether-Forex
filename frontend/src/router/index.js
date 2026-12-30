@@ -61,7 +61,7 @@ const routes = [
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('../views/NotFoundView.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: false }
   }
 ]
 
