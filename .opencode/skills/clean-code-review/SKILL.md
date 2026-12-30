@@ -25,12 +25,14 @@ By default, the skill **only reviews and reports**. Do not edit files until the 
 
 ## CI/CD integration
 
-The repository enforces Clean Code as a required CI stage:
+The repository enforces Clean Code as a required CI stage with a **manual** re-run policy:
 
-- `.github/workflows/clean-code-review.yml` runs the `clean-code-review` job on every pull request targeting `dev`, `stage`, or `main`.
+- `.github/workflows/clean-code-review.yml` runs only via `workflow_dispatch`: a developer with write access starts it from the Actions tab (or `gh workflow run "Clean Code Review" --ref <pr-head-branch> -f pr=<number>`), selecting the **PR head branch** and passing the PR number. There is no automatic run on new pushes.
 - The job runs `scripts/clean_code_review.py`, which uses this skill's scanner on the PR diff. It writes the findings into a single PR comment marked with `<!-- clean-code-review -->` and exits non-zero when violations exist.
-- `clean-code-review` is a required status check on protected branches, and `owner-approval-gate` also refuses to pass until `clean-code-review` is green on the current head commit.
-- The author fixes the findings, pushes a new commit, and the check runs again automatically. Once it is green, the owner can approve and the PR can be merged.
+- `clean-code-review` is a required status check on protected branches. After a new push the check is absent on the new head commit, so the PR stays blocked (Expected/red) until the review is dispatched manually again and passes.
+- `owner-approval-gate` waits indefinitely for a manual `clean-code-review` run to appear on the current head commit, then requires it to be green before evaluating approval.
+- The author fixes the findings and pushes a new commit; a reviewer re-runs the workflow manually. Once it is green, the owner can approve and the PR can be merged.
+- The workflow file must exist on the default branch for the dispatch button to be available; when dispatching, pick the PR head branch so the check attaches to the PR head commit.
 - The workflow comment covers mechanical rules. Semantic findings from this skill can be published locally into the same PR comment with:
   ```bash
   python3 scripts/clean_code_review.py --repo . --base <base> --pr <number> --publish --report-file <report.md>

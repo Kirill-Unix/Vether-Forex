@@ -65,8 +65,15 @@ jobs:
               runs.sort(key=lambda item: (item.get("started_at") or "", item.get("id") or 0))
               return runs[-1]
 
-          def wait_for_check_run(sha, check_name, timeout_seconds=900):
-              deadline = time.time() + timeout_seconds
+          def wait_for_check_run(sha, check_name, running_timeout_seconds=1800):
+              poll_seconds = 15
+              while True:
+                  check = latest_check_run(sha, check_name)
+                  if check is not None:
+                      break
+                  print(f"Waiting for a manual {check_name} run on {sha[:7]}")
+                  time.sleep(poll_seconds)
+              deadline = time.time() + running_timeout_seconds
               while True:
                   check = latest_check_run(sha, check_name)
                   if check is not None and check.get("status") == "completed" and check.get("conclusion") != "skipped":
