@@ -469,7 +469,8 @@ const handleSubmit = async () => {
       status: exitPrice !== null || profitLoss !== null ? 'closed' : 'open'
     }
     if (newTrade.value.entry_date) {
-      payload.entry_date = newTrade.value.entry_date
+      // The date input gives YYYY-MM-DD, while the API expects a full ISO datetime
+      payload.entry_date = `${newTrade.value.entry_date}T00:00:00`
     }
 
     if (editingTrade.value) {

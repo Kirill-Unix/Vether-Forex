@@ -183,7 +183,7 @@ const fetchRecentTrades = async () => {
   loading.value = true
   loadError.value = false
   try {
-    const response = await api.get('/trades?limit=5')
+    const response = await api.get('/trades/?limit=5')
     recentTrades.value = response.data || []
   } catch (error) {
     console.error('Failed to fetch trades:', error)

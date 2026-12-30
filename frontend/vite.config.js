@@ -10,7 +10,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8000',
-        changeOrigin: true
+        // Keep the browser-facing Host so FastAPI trailing-slash redirects stay on the same origin
+        changeOrigin: false
       }
     }
   }
