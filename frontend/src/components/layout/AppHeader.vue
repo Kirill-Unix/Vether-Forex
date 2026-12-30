@@ -30,53 +30,44 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from '../../i18n'
+import { PAGE_KEY_BY_PATH } from '../../navigation'
+import { toDateLocale } from '../../utils/format'
 import LanguageSwitcher from '../common/LanguageSwitcher.vue'
 
 defineEmits(['toggle-mobile'])
+
+const TIME_UPDATE_INTERVAL_MS = 1000
 
 const route = useRoute()
 const { t, locale } = useI18n()
 const currentTime = ref('')
 const currentDate = ref('')
+let intervalId = null
 
-const pageKeys = {
-  '/': 'pages.dashboard',
-  '/statistics': 'pages.statistics',
-  '/trading-system': 'pages.tradingSystem',
-  '/journal': 'pages.journal',
-  '/skills': 'pages.skills',
-  '/notes': 'pages.notes',
-  '/profile': 'pages.profile',
-}
-
-const pageTitle = computed(() => {
-  const key = pageKeys[route.path]
-  return key ? t(`${key}.title`) : 'Vether Forex'
-})
-
-const pageSubtitle = computed(() => {
-  const key = pageKeys[route.path]
-  return key ? t(`${key}.subtitle`) : ''
-})
-
-const dateLocale = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
+const pageKey = computed(() => PAGE_KEY_BY_PATH[route.path])
+const pageTitle = computed(() => (pageKey.value ? t(`${pageKey.value}.title`) : 'Vether Forex'))
+const pageSubtitle = computed(() => (pageKey.value ? t(`${pageKey.value}.subtitle`) : ''))
 
 const updateTime = () => {
   const now = new Date()
-  currentTime.value = now.toLocaleTimeString(dateLocale.value, { hour: '2-digit', minute: '2-digit' })
-  currentDate.value = now.toLocaleDateString(dateLocale.value, { weekday: 'short', month: 'short', day: 'numeric' })
+  const dateLocale = toDateLocale(locale.value)
+  currentTime.value = now.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })
+  currentDate.value = now.toLocaleDateString(dateLocale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  })
 }
 
-let interval
 onMounted(() => {
   updateTime()
-  interval = setInterval(updateTime, 1000)
+  intervalId = setInterval(updateTime, TIME_UPDATE_INTERVAL_MS)
 })
 
 onUnmounted(() => {
-  clearInterval(interval)
+  clearInterval(intervalId)
 })
 </script>

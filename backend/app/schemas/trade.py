@@ -1,6 +1,9 @@
 from datetime import date, datetime
-from typing import Annotated, Optional
-from pydantic import BaseModel, BeforeValidator
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict
+
+from app.constants import DEFAULT_TRADE_STATUS
 
 
 def normalize_date_or_datetime(value: object) -> object:
@@ -15,30 +18,33 @@ def normalize_date_or_datetime(value: object) -> object:
     return value
 
 
-TradeDate = Annotated[Optional[datetime], BeforeValidator(normalize_date_or_datetime)]
+TradeDate = Annotated[
+    datetime | None,
+    BeforeValidator(normalize_date_or_datetime),
+]
 
 
 class TradeBase(BaseModel):
     pair: str
     direction: str
     entry_price: float
-    stop_loss: Optional[float] = None
-    take_profit: Optional[float] = None
-    exit_price: Optional[float] = None
-    lot_size: Optional[float] = None
-    profit_loss: Optional[float] = None
-    rr_ratio: Optional[float] = None
-    status: str = "open"
-    outcome: Optional[str] = None
+    stop_loss: float | None = None
+    take_profit: float | None = None
+    exit_price: float | None = None
+    lot_size: float | None = None
+    profit_loss: float | None = None
+    rr_ratio: float | None = None
+    status: str = DEFAULT_TRADE_STATUS
+    outcome: str | None = None
     entry_date: TradeDate = None
     exit_date: TradeDate = None
-    strategy_used: Optional[str] = None
-    timeframe: Optional[str] = None
-    setup_type: Optional[str] = None
-    notes: Optional[str] = None
-    mistakes: Optional[str] = None
-    lessons_learned: Optional[str] = None
-    screenshot_url: Optional[str] = None
+    strategy_used: str | None = None
+    timeframe: str | None = None
+    setup_type: str | None = None
+    notes: str | None = None
+    mistakes: str | None = None
+    lessons_learned: str | None = None
+    screenshot_url: str | None = None
 
 
 class TradeCreate(TradeBase):
@@ -46,33 +52,32 @@ class TradeCreate(TradeBase):
 
 
 class TradeUpdate(BaseModel):
-    pair: Optional[str] = None
-    direction: Optional[str] = None
-    entry_price: Optional[float] = None
-    stop_loss: Optional[float] = None
-    take_profit: Optional[float] = None
-    exit_price: Optional[float] = None
-    lot_size: Optional[float] = None
-    profit_loss: Optional[float] = None
-    rr_ratio: Optional[float] = None
-    status: Optional[str] = None
-    outcome: Optional[str] = None
+    pair: str | None = None
+    direction: str | None = None
+    entry_price: float | None = None
+    stop_loss: float | None = None
+    take_profit: float | None = None
+    exit_price: float | None = None
+    lot_size: float | None = None
+    profit_loss: float | None = None
+    rr_ratio: float | None = None
+    status: str | None = None
+    outcome: str | None = None
     entry_date: TradeDate = None
     exit_date: TradeDate = None
-    strategy_used: Optional[str] = None
-    timeframe: Optional[str] = None
-    setup_type: Optional[str] = None
-    notes: Optional[str] = None
-    mistakes: Optional[str] = None
-    lessons_learned: Optional[str] = None
-    screenshot_url: Optional[str] = None
+    strategy_used: str | None = None
+    timeframe: str | None = None
+    setup_type: str | None = None
+    notes: str | None = None
+    mistakes: str | None = None
+    lessons_learned: str | None = None
+    screenshot_url: str | None = None
 
 
 class TradeResponse(TradeBase):
     id: int
     user_id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

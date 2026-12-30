@@ -1,12 +1,18 @@
 from fastapi import APIRouter
-from app.routes import auth, trading_systems, trades, skills, notes
+
+from app.routes import auth, notes, skills, trades, trading_systems
 
 api_router = APIRouter()
 
-api_router.include_router(auth.router)
-api_router.include_router(trading_systems.router)
-api_router.include_router(trades.router)
-api_router.include_router(skills.router)
-api_router.include_router(notes.router)
+ROUTERS = (
+    auth.router,
+    trading_systems.router,
+    trades.router,
+    skills.router,
+    notes.router,
+)
+
+for router in ROUTERS:
+    api_router.include_router(router)
 
 __all__ = ["api_router"]

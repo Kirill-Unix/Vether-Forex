@@ -15,17 +15,9 @@
             {{ t('profile.account') }}
           </h3>
           <dl class="space-y-3 text-sm">
-            <div class="flex items-center justify-between gap-3">
-              <dt class="text-vether-text-secondary">{{ t('profile.username') }}</dt>
-              <dd class="break-all text-right font-medium">{{ authStore.user?.username || '—' }}</dd>
-            </div>
-            <div class="flex items-center justify-between gap-3">
-              <dt class="text-vether-text-secondary">{{ t('profile.email') }}</dt>
-              <dd class="break-all text-right font-medium">{{ authStore.user?.email || '—' }}</dd>
-            </div>
-            <div class="flex items-center justify-between gap-3">
-              <dt class="text-vether-text-secondary">{{ t('profile.memberSince') }}</dt>
-              <dd class="text-right font-medium">{{ memberSince }}</dd>
+            <div v-for="row in accountRows" :key="row.labelKey" class="flex items-center justify-between gap-3">
+              <dt class="text-vether-text-secondary">{{ t(row.labelKey) }}</dt>
+              <dd class="break-all text-right font-medium">{{ row.value }}</dd>
             </div>
           </dl>
         </div>
@@ -78,13 +70,7 @@
               />
             </div>
 
-            <div
-              v-if="error"
-              class="rounded-xl border border-vether-accent/40 bg-vether-accent/10 px-4 py-3 text-sm text-vether-accent"
-              role="alert"
-            >
-              {{ error }}
-            </div>
+            <FormError :message="error" />
 
             <button
               type="submit"
@@ -101,8 +87,9 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import AppLayout from '../components/layout/AppLayout.vue'
+import FormError from '../components/common/FormError.vue'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
@@ -128,28 +115,43 @@ const memberSince = computed(
     }) || '—'
 )
 
-const handleSubmit = async () => {
-  error.value = ''
+const accountRows = computed(() => [
+  { labelKey: 'profile.username', value: authStore.user?.username || '—' },
+  { labelKey: 'profile.email', value: authStore.user?.email || '—' },
+  { labelKey: 'profile.memberSince', value: memberSince.value },
+])
+
+const validatePasswordForm = () => {
   if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
     error.value = t('profile.fillAll')
-    return
+    return false
   }
   const passwordError = passwordErrorKey(form.newPassword)
   if (passwordError) {
     error.value = t(passwordError)
-    return
+    return false
   }
   if (form.newPassword !== form.confirmPassword) {
     error.value = t('profile.mismatch')
-    return
+    return false
   }
+  return true
+}
+
+const resetPasswordForm = () => {
+  form.currentPassword = ''
+  form.newPassword = ''
+  form.confirmPassword = ''
+}
+
+const handleSubmit = async () => {
+  error.value = ''
+  if (!validatePasswordForm()) return
 
   saving.value = true
   try {
     await authStore.changePassword(form.currentPassword, form.newPassword)
-    form.currentPassword = ''
-    form.newPassword = ''
-    form.confirmPassword = ''
+    resetPasswordForm()
     toast.success(t('profile.success'))
   } catch (err) {
     error.value = apiError(err)
