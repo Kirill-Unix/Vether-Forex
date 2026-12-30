@@ -6,9 +6,14 @@ const ERROR_MAP = [
   [/^email already registered$/i, 'errors.emailTaken'],
   [/^username already taken$/i, 'errors.usernameTaken'],
   [/^invalid or expired code$/i, 'errors.invalidCode'],
-  [/^password must be at least 6 characters long$/i, 'errors.passwordShort'],
   [/^incorrect current password$/i, 'errors.wrongCurrentPassword'],
   [/^new password must be different from the current one$/i, 'errors.samePassword'],
+  [/^password must be at least 8 characters long$/i, 'errors.passwordMin'],
+  [/^password must be at most 72 characters long$/i, 'errors.passwordMax'],
+  [/^password must contain at least one lowercase letter$/i, 'errors.passwordLower'],
+  [/^password must contain at least one uppercase letter$/i, 'errors.passwordUpper'],
+  [/^password must contain at least one digit$/i, 'errors.passwordDigit'],
+  [/^password must contain at least one special character$/i, 'errors.passwordSpecial'],
 ]
 
 export const useApiError = () => {

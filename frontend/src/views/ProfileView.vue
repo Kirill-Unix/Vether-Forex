@@ -57,12 +57,12 @@
                 v-model="form.next"
                 type="password"
                 required
-                minlength="6"
+                minlength="8"
                 maxlength="72"
                 autocomplete="new-password"
                 class="input-field font-mono sm:text-sm"
               />
-              <p class="mt-1.5 text-xs text-vether-text-secondary">{{ t('profile.passwordHint') }}</p>
+              <p class="mt-1.5 text-xs text-vether-text-secondary">{{ t('common.passwordHint') }}</p>
             </div>
             <div>
               <label for="confirm-password" class="mb-2 block text-sm font-medium">{{ t('profile.confirmPassword') }}</label>
@@ -71,7 +71,7 @@
                 v-model="form.confirm"
                 type="password"
                 required
-                minlength="6"
+                minlength="8"
                 maxlength="72"
                 autocomplete="new-password"
                 class="input-field font-mono sm:text-sm"
@@ -108,6 +108,7 @@ import { useAuthStore } from '../stores/auth'
 import { useI18n } from '../i18n'
 import { useToast } from '../composables/useToast'
 import { useApiError } from '../utils/apiError'
+import { passwordErrorKey } from '../utils/password'
 import { toDateLocale } from '../utils/format'
 
 const authStore = useAuthStore()
@@ -137,8 +138,9 @@ const handleSubmit = async () => {
     error.value = t('profile.fillAll')
     return
   }
-  if (form.next.length < 6) {
-    error.value = t('profile.errShort')
+  const passwordError = passwordErrorKey(form.next)
+  if (passwordError) {
+    error.value = t(passwordError)
     return
   }
   if (form.next !== form.confirm) {

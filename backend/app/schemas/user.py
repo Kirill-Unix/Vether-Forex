@@ -10,7 +10,7 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     # bcrypt only uses the first 72 bytes, so longer passwords are rejected explicitly
-    password: str = Field(min_length=6, max_length=72)
+    password: str = Field(max_length=72)
 
 
 class UserResponse(UserBase):
@@ -43,7 +43,7 @@ class ResetPasswordRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=6, max_length=72)
+    new_password: str = Field(max_length=72)
 
 
 class MessageResponse(BaseModel):

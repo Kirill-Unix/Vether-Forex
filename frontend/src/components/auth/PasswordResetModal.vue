@@ -86,10 +86,12 @@
               v-model="form.password"
               type="password"
               required
-              minlength="6"
+              minlength="8"
+              maxlength="72"
               autocomplete="new-password"
               class="input-field font-mono sm:text-sm"
             />
+            <p class="mt-1.5 text-xs text-vether-text-secondary">{{ t('common.passwordHint') }}</p>
           </div>
 
           <div>
@@ -100,7 +102,8 @@
               v-model="form.confirm"
               type="password"
               required
-              minlength="6"
+              minlength="8"
+              maxlength="72"
               autocomplete="new-password"
               class="input-field font-mono sm:text-sm"
             />
@@ -160,6 +163,7 @@ import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import api from '../../api'
 import { useI18n } from '../../i18n'
 import { useApiError } from '../../utils/apiError'
+import { passwordErrorKey } from '../../utils/password'
 import { useFocusTrap } from '../../composables/useFocusTrap'
 import { useScrollLock } from '../../composables/useScrollLock'
 
@@ -231,8 +235,9 @@ const submitConfirm = async () => {
     error.value = t('reset.codeInvalid')
     return
   }
-  if (form.password.length < 6) {
-    error.value = t('reset.passwordShort')
+  const passwordError = passwordErrorKey(form.password)
+  if (passwordError) {
+    error.value = t(passwordError)
     return
   }
   if (form.password !== form.confirm) {

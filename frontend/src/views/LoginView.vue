@@ -141,13 +141,13 @@
                     v-model="form.password"
                     type="password"
                     required
-                    :minlength="mode === 'register' ? 6 : undefined"
+                    :minlength="mode === 'register' ? 8 : undefined"
                     maxlength="72"
                     :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
                     class="input-field font-mono sm:text-sm"
                   />
                   <p v-if="mode === 'register'" class="mt-1.5 text-xs text-vether-text-secondary">
-                    {{ t('login.passwordHint') }}
+                    {{ t('common.passwordHint') }}
                   </p>
                   <div v-if="mode === 'login'" class="mt-2 flex justify-end">
                     <button
@@ -247,6 +247,7 @@ import TradingScene3D from '../components/three/TradingScene3D.vue'
 import LanguageSwitcher from '../components/common/LanguageSwitcher.vue'
 import PasswordResetModal from '../components/auth/PasswordResetModal.vue'
 import { useApiError } from '../utils/apiError'
+import { passwordErrorKey } from '../utils/password'
 
 const route = useRoute()
 const router = useRouter()
@@ -376,6 +377,11 @@ const handleSubmit = async () => {
     if (mode.value === 'login') {
       await authStore.login(form.username, form.password)
     } else {
+      const passwordError = passwordErrorKey(form.password)
+      if (passwordError) {
+        error.value = t(passwordError)
+        return
+      }
       await authStore.register(form.email, form.username, form.password)
     }
 

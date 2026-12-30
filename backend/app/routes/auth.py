@@ -29,12 +29,19 @@ from app.utils.auth import (
     get_password_hash,
     verify_password,
 )
+from app.utils.password import validate_password_strength
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
 
 RESET_CODE_MAX_ATTEMPTS = 5
-MIN_PASSWORD_LENGTH = 6
+
+
+def ensure_password_policy(password: str) -> None:
+    try:
+        validate_password_strength(password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def hash_reset_code(code: str) -> str:
@@ -75,6 +82,8 @@ def invalidate_reset_codes(db: Session, user_id: int, now: datetime) -> None:
 
 @router.post("/register", response_model=UserResponse)
 async def register(user: UserCreate, db: Session = Depends(get_db)):
+    ensure_password_policy(user.password)
+
     if db.query(User).filter(User.email == user.email).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -158,11 +167,7 @@ async def reset_password(
     if len(code) != 6 or not code.isdigit():
         raise HTTPException(status_code=400, detail="Invalid or expired code")
 
-    if len(payload.new_password) < MIN_PASSWORD_LENGTH:
-        raise HTTPException(
-            status_code=400,
-            detail="Password must be at least 6 characters long",
-        )
+    ensure_password_policy(payload.new_password)
 
     user = find_user_by_email(db, email)
     now = datetime.now(timezone.utc)
@@ -193,6 +198,8 @@ async def change_password(
 ):
     if not verify_password(payload.current_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect current password")
+
+    ensure_password_policy(payload.new_password)
 
     if payload.new_password == payload.current_password:
         raise HTTPException(
