@@ -1,0 +1,119 @@
+name: Owner approval
+
+on:
+  pull_request_target:
+    branches: [dev, stage, main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: owner-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-approval:
+    name: owner-approval-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate owner approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: Kirill-Unix
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import time
+
+          repo = os.environ["REPO"]
+          owner = os.environ["OWNER"]
+          pr_number = os.environ["PR_NUMBER"]
+
+          def api(path):
+              output = subprocess.check_output(["gh", "api", path], text=True)
+              return json.loads(output)
+
+          def paginated(path):
+              items = []
+              page = 1
+              separator = "&" if "?" in path else "?"
+              while True:
+                  data = api(f"{path}{separator}per_page=100&page={page}")
+                  if not isinstance(data, list) or not data:
+                      break
+                  items.extend(data)
+                  if len(data) < 100:
+                      break
+                  page += 1
+              return items
+
+          def latest_check_run(sha, check_name):
+              data = api(f"repos/{repo}/commits/{sha}/check-runs?check_name={check_name}&per_page=100")
+              runs = data.get("check_runs") or []
+              if not runs:
+                  return None
+              runs.sort(key=lambda item: (item.get("started_at") or "", item.get("id") or 0))
+              return runs[-1]
+
+          def wait_for_check_run(sha, check_name, timeout_seconds=900):
+              deadline = time.time() + timeout_seconds
+              while True:
+                  check = latest_check_run(sha, check_name)
+                  if check is not None and check.get("status") == "completed" and check.get("conclusion") != "skipped":
+                      return check
+                  if time.time() >= deadline:
+                      return check
+                  time.sleep(5)
+
+          pr = api(f"repos/{repo}/pulls/{pr_number}")
+          head_sha = pr["head"]["sha"]
+          author = pr["user"]["login"]
+
+          if pr.get("draft"):
+              print("Draft pull request")
+              sys.exit(1)
+
+          clean_check = wait_for_check_run(head_sha, "clean-code-review")
+          if clean_check is None or clean_check.get("status") != "completed":
+              print("Clean Code Review check did not complete for the current head commit")
+              sys.exit(1)
+          if clean_check.get("conclusion") != "success":
+              print(f"Clean Code Review is not green: {clean_check.get('conclusion')}")
+              sys.exit(1)
+
+          if author == owner:
+              print(f"Authored by {owner}")
+              sys.exit(0)
+
+          reviews = paginated(f"repos/{repo}/pulls/{pr_number}/reviews")
+          decisions = [
+              review
+              for review in reviews
+              if (review.get("user") or {}).get("login") == owner
+              and review.get("state") in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+          ]
+          decisions.sort(key=lambda review: review.get("submitted_at") or "")
+          latest = decisions[-1] if decisions else None
+
+          if latest is None:
+              print(f"Awaiting approval from {owner}")
+              sys.exit(1)
+          if latest["state"] != "APPROVED":
+              print(f"Latest review from {owner} is {latest['state']}")
+              sys.exit(1)
+          if latest.get("commit_id") != head_sha:
+              print(f"Approval from {owner} is stale after new commits")
+              sys.exit(1)
+
+          print(f"Approved by {owner}")
+          PY
