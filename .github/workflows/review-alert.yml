@@ -30,6 +30,7 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
+          REVIEWER_MAP: ${{ vars.TELEGRAM_REVIEWER_MAP }}
         run: |
           set -euo pipefail
           if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then
@@ -41,12 +42,29 @@ jobs:
             echo "Labeler '$LABELER' has permission '$permission'; alert skipped"
             exit 0
           fi
+          if [ -z "$REVIEWER_MAP" ]; then
+            REVIEWER_MAP='{}'
+          fi
+          reviewers="$(gh pr view "$PR_NUMBER" --json reviewRequests --jq '[.reviewRequests[].login] | join(" ")')"
+          if [ -z "$reviewers" ]; then
+            reviewers="Kirill-Unix"
+          fi
+          mentions=""
+          for login in $reviewers; do
+            telegram_login="$(jq -r --arg login "$login" '.[$login] // empty' <<<"$REVIEWER_MAP" 2>/dev/null || true)"
+            if [ -n "$telegram_login" ]; then
+              mentions="${mentions} @${telegram_login}"
+            else
+              mentions="${mentions} ${login}"
+            fi
+          done
           message="🔍 PR #${PR_NUMBER} готов к Clean Code Review
 
           ${PR_TITLE}
           автор: ${PR_AUTHOR}
           ветка: ${HEAD_REF} → ${BASE_REF}
           метку ready-for-review поставил: ${LABELER} (${permission})
+          ревью ожидает от:${mentions}
 
           ${PR_URL}"
           curl -fsS "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
