@@ -1,15 +1,18 @@
 name: Clean Code Review
 
 on:
-  pull_request:
-    branches: [dev, stage, main]
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number to review'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: clean-code-review-${{ github.event.pull_request.number }}
+  group: clean-code-review-${{ inputs.pr }}
   cancel-in-progress: true
 
 jobs:
@@ -21,8 +24,40 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      - name: Resolve pull request refs
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_INPUT: ${{ inputs.pr }}
+          SELECTED_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          pr_json="$(gh pr view "$PR_INPUT" --json number,state,headRefName,headRefOid,baseRefOid)"
+          head_ref="$(jq -r .headRefName <<<"$pr_json")"
+          pr_state="$(jq -r .state <<<"$pr_json")"
+          if [ "$pr_state" != "OPEN" ]; then
+            echo "::error::Pull request #$PR_INPUT is $pr_state"
+            exit 1
+          fi
+          if [ "$head_ref" != "$SELECTED_REF" ]; then
+            echo "::error::Dispatch this workflow on the PR head branch '$head_ref' (selected: '$SELECTED_REF')"
+            exit 1
+          fi
+          head_sha="$(jq -r .headRefOid <<<"$pr_json")"
+          base_sha="$(jq -r .baseRefOid <<<"$pr_json")"
+          remote_sha="$(git ls-remote "https://github.com/$GH_REPO.git" "refs/heads/$head_ref" | cut -f1)"
+          if [ "$remote_sha" != "$head_sha" ]; then
+            echo "::error::PR head moved while resolving refs; re-run the workflow"
+            exit 1
+          fi
+          {
+            echo "head_sha=$head_sha"
+            echo "base_sha=$base_sha"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
+          ref: ${{ steps.pr.outputs.head_sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -31,6 +66,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ inputs.pr }}
+          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
         run: python3 scripts/clean_code_review.py --repo . --base "$BASE_SHA" --pr "$PR_NUMBER" --publish
