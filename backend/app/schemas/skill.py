@@ -1,16 +1,18 @@
-from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+
+from pydantic import BaseModel, ConfigDict
+
+from app.constants import DEFAULT_SKILL_LEVEL, DEFAULT_SKILL_PROGRESS
 
 
 class SkillBase(BaseModel):
     name: str
-    category: Optional[str] = None
-    description: Optional[str] = None
-    level: int = 1
-    progress: int = 0
-    notes: Optional[str] = None
-    resources: Optional[str] = None
+    category: str | None = None
+    description: str | None = None
+    level: int = DEFAULT_SKILL_LEVEL
+    progress: int = DEFAULT_SKILL_PROGRESS
+    notes: str | None = None
+    resources: str | None = None
 
 
 class SkillCreate(SkillBase):
@@ -18,20 +20,19 @@ class SkillCreate(SkillBase):
 
 
 class SkillUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    description: Optional[str] = None
-    level: Optional[int] = None
-    progress: Optional[int] = None
-    notes: Optional[str] = None
-    resources: Optional[str] = None
+    name: str | None = None
+    category: str | None = None
+    description: str | None = None
+    level: int | None = None
+    progress: int | None = None
+    notes: str | None = None
+    resources: str | None = None
 
 
 class SkillResponse(SkillBase):
     id: int
     user_id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

@@ -1,13 +1,21 @@
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
 import api from '../api'
+import { clearStoredToken, getStoredToken, storeToken } from '../utils/storage'
+
+const UNAUTHORIZED_STATUS = 401
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
-  const token = ref(localStorage.getItem('token') || null)
+  const token = ref(getStoredToken() || null)
   const isLoading = ref(false)
 
-  const isAuthenticated = computed(() => !!token.value)
+  const isAuthenticated = computed(() => Boolean(token.value))
+
+  const saveToken = (value) => {
+    token.value = value
+    storeToken(value)
+  }
 
   const login = async (username, password) => {
     isLoading.value = true
@@ -15,18 +23,13 @@ export const useAuthStore = defineStore('auth', () => {
       const formData = new FormData()
       formData.append('username', username)
       formData.append('password', password)
-      
+
       const response = await api.post('/auth/login', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
       })
-      
-      token.value = response.data.access_token
-      localStorage.setItem('token', response.data.access_token)
-      
+      saveToken(response.data.access_token)
       await fetchUser()
       return true
-    } catch (error) {
-      throw error
     } finally {
       isLoading.value = false
     }
@@ -37,11 +40,26 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await api.post('/auth/register', { email, username, password })
       return await login(username, password)
-    } catch (error) {
-      throw error
     } finally {
       isLoading.value = false
     }
+  }
+
+  const changePassword = async (currentPassword, newPassword) => {
+    const response = await api.post('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    })
+    if (response.data?.access_token) {
+      saveToken(response.data.access_token)
+    }
+    return response.data
+  }
+
+  const logout = () => {
+    token.value = null
+    user.value = null
+    clearStoredToken()
   }
 
   const fetchUser = async () => {
@@ -49,14 +67,10 @@ export const useAuthStore = defineStore('auth', () => {
       const response = await api.get('/auth/me')
       user.value = response.data
     } catch (error) {
-      logout()
+      if (error?.response?.status === UNAUTHORIZED_STATUS) {
+        logout()
+      }
     }
-  }
-
-  const logout = () => {
-    token.value = null
-    user.value = null
-    localStorage.removeItem('token')
   }
 
   return {
@@ -66,7 +80,8 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     login,
     register,
+    changePassword,
     fetchUser,
-    logout
+    logout,
   }
 })

@@ -111,7 +111,7 @@ Only after an explicit yes:
 3. Stage only the task files, for example `git add path/one path/two`.
 4. Commit with a Conventional Commit message, for example `fix: resolve clean code review findings`. Do not add comments or extra explanation files.
 5. Push with a regular `git push`. Never use `--force`, `--force-with-lease`, or push to another branch.
-6. Report the commit SHA, branch, PR link, and that the PR comment and the required check update only when the `ready-for-review` label is removed and re-added by a developer with write access (the review no longer reruns on push).
+6. Report the commit SHA, branch, PR link, and that the push automatically removes the `ready-for-review` label (the review check is stale on the new head). The PR comment and the required check update when a developer with write access adds the label again.
 
 If push fails, report the error. Do not bypass branch protection or switch branches without permission.
 
@@ -119,6 +119,6 @@ If push fails, report the error. Do not bypass branch protection or switch branc
 
 After a successful push, offer to run the sibling `clean-code-review` skill on the updated branch now, because the GitHub comment may contain semantic findings beyond the mechanical CI scan. For example:
 
-> Fixes are pushed to PR #<number>. Run `clean-code-review` again now to verify the result, or ask a developer with write access to remove and re-add the `ready-for-review` label to trigger a fresh CI review.
+> Fixes are pushed to PR #<number>. Run `clean-code-review` again now to verify the result, or ask a developer with write access to add the `ready-for-review` label again to trigger a fresh CI review. When the CI review passes, the label stays and the team gets a Telegram alert that the PR awaits approval.
 
 If the developer agrees, invoke the `clean-code-review` skill for the current branch and base. Do not claim the review is clean until that skill or CI confirms it.

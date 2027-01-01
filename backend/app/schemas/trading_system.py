@@ -1,16 +1,16 @@
-from pydantic import BaseModel
 from datetime import datetime
-from typing import Optional
+
+from pydantic import BaseModel, ConfigDict
 
 
 class TradingSystemBase(BaseModel):
     title: str
-    description: Optional[str] = None
-    strategy: Optional[str] = None
-    risk_management: Optional[str] = None
-    entry_rules: Optional[str] = None
-    exit_rules: Optional[str] = None
-    notes: Optional[str] = None
+    description: str | None = None
+    strategy: str | None = None
+    risk_management: str | None = None
+    entry_rules: str | None = None
+    exit_rules: str | None = None
+    notes: str | None = None
 
 
 class TradingSystemCreate(TradingSystemBase):
@@ -18,20 +18,19 @@ class TradingSystemCreate(TradingSystemBase):
 
 
 class TradingSystemUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    strategy: Optional[str] = None
-    risk_management: Optional[str] = None
-    entry_rules: Optional[str] = None
-    exit_rules: Optional[str] = None
-    notes: Optional[str] = None
+    title: str | None = None
+    description: str | None = None
+    strategy: str | None = None
+    risk_management: str | None = None
+    entry_rules: str | None = None
+    exit_rules: str | None = None
+    notes: str | None = None
 
 
 class TradingSystemResponse(TradingSystemBase):
     id: int
     user_id: int
     created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)

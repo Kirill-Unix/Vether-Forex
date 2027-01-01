@@ -7,7 +7,7 @@
       <div class="flex h-full">
         <div
           v-if="mobileOpen"
-          class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+          class="fixed inset-0 z-40 touch-none bg-black/60 backdrop-blur-sm lg:hidden"
           @click="mobileOpen = false"
         ></div>
 
@@ -20,7 +20,7 @@
 
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
           <AppHeader @toggle-mobile="mobileOpen = !mobileOpen" />
-          <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <slot />
           </main>
         </div>
@@ -30,21 +30,23 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
+import AppSidebar from './AppSidebar.vue'
 import ChartsBackground from '../three/ChartsBackground.vue'
-
-const STORAGE_KEY = 'vether_sidebar_collapsed'
+import { useScrollLock } from '../../composables/useScrollLock'
+import { getSidebarCollapsed, storeSidebarCollapsed } from '../../utils/storage'
 
 const route = useRoute()
-const collapsed = ref(localStorage.getItem(STORAGE_KEY) === '1')
+const collapsed = ref(getSidebarCollapsed())
 const mobileOpen = ref(false)
+
+useScrollLock(() => mobileOpen.value)
 
 const toggleCollapse = () => {
   collapsed.value = !collapsed.value
-  localStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
+  storeSidebarCollapsed(collapsed.value)
 }
 
 watch(
@@ -54,10 +56,10 @@ watch(
   }
 )
 
-const onKeydown = (event) => {
+const handleEscape = (event) => {
   if (event.key === 'Escape') mobileOpen.value = false
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onMounted(() => window.addEventListener('keydown', handleEscape))
+onUnmounted(() => window.removeEventListener('keydown', handleEscape))
 </script>

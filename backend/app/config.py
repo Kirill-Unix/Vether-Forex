@@ -1,7 +1,8 @@
-from pydantic_settings import BaseSettings
-from dotenv import load_dotenv
+from pathlib import Path
 
-load_dotenv()
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
@@ -20,8 +21,7 @@ class Settings(BaseSettings):
 
     REDIS_URL: str = ""
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
 
 settings = Settings()

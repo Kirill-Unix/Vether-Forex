@@ -4,9 +4,21 @@
       <component :is="Component" />
     </transition>
   </router-view>
+  <ToastHost />
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
+import ToastHost from './components/common/ToastHost.vue'
+import { useAuthStore } from './stores/auth'
+
+const authStore = useAuthStore()
+
+onMounted(() => {
+  if (authStore.token && !authStore.user) {
+    authStore.fetchUser()
+  }
+})
 </script>
 
 <style scoped>
